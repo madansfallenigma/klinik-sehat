@@ -61,9 +61,9 @@
                                             <small class="text-muted">{{ $item->jam_konsultasi }}</small>
                                         </td>
                                         <td><span class="fw-bold">{{ $item->no_antrean_format }}</span></td>
-                                        <td><span class="badge text-bg-{{ $item->status_badge }}">{{ $item->status_reservasi }}</span></td>
-                                        <td><span class="badge text-bg-{{ $item->verifikasi_badge }}">{{ $item->status_verifikasi }}</span></td>
-                                        <td><span class="badge text-bg-{{ $item->status_konsultasi_badge }}">{{ $item->status_konsultasi }}</span></td>
+                                        <td><span class="badge text-bg-{{ $item->status_badge }}">{{ $item->status_reservasi->value }}</span></td>
+                                        <td><span class="badge text-bg-{{ $item->verifikasi_badge }}">{{ $item->status_verifikasi->value }}</span></td>
+                                        <td><span class="badge text-bg-{{ $item->status_konsultasi_badge }}">{{ $item->status_konsultasi->value }}</span></td>
                                         <td>
                                             @if ($item->pembayaran)
                                                 <span class="badge text-bg-{{ $item->pembayaran->status_badge }}">{{ $item->pembayaran->status_label }}</span>

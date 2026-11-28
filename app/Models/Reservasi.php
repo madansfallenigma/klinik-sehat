@@ -2,6 +2,9 @@
 
 namespace App\Models;
 
+use App\Enums\ConsultationStatus;
+use App\Enums\ReservasiStatus;
+use App\Enums\VerificationStatus;
 use Database\Factories\ReservasiFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
@@ -28,17 +31,17 @@ class Reservasi extends Model
     /** @use HasFactory<ReservasiFactory> */
     use HasFactory;
 
-    public const STATUS_BERHASIL = 'Berhasil';
+    public const STATUS_BERHASIL = ReservasiStatus::Berhasil;
 
-    public const STATUS_DIBATALKAN = 'Dibatalkan';
+    public const STATUS_DIBATALKAN = ReservasiStatus::Dibatalkan;
 
-    public const VERIFIKASI_BELUM = 'Belum Diverifikasi';
+    public const VERIFIKASI_BELUM = VerificationStatus::BelumDiverifikasi;
 
-    public const VERIFIKASI_SUDAH = 'Terverifikasi';
+    public const VERIFIKASI_SUDAH = VerificationStatus::Terverifikasi;
 
-    public const KONSULTASI_MENUNGGU = 'Menunggu';
+    public const KONSULTASI_MENUNGGU = ConsultationStatus::Menunggu;
 
-    public const KONSULTASI_SELESAI = 'Selesai';
+    public const KONSULTASI_SELESAI = ConsultationStatus::Selesai;
 
     protected $table = 'reservasi';
 
@@ -49,6 +52,9 @@ class Reservasi extends Model
         return [
             'tanggal_reservasi' => 'datetime',
             'tanggal_konsultasi' => 'date',
+            'status_reservasi' => ReservasiStatus::class,
+            'status_verifikasi' => VerificationStatus::class,
+            'status_konsultasi' => ConsultationStatus::class,
         ];
     }
 
@@ -120,12 +126,12 @@ class Reservasi extends Model
 
     public function getStatusBadgeAttribute(): string
     {
-        return $this->status_reservasi === self::STATUS_BERHASIL ? 'success' : 'danger';
+        return $this->status_reservasi->badge();
     }
 
     public function getVerifikasiBadgeAttribute(): string
     {
-        return $this->status_verifikasi === self::VERIFIKASI_SUDAH ? 'primary' : 'warning';
+        return $this->status_verifikasi->badge();
     }
 
     public function getIsAkanDatangAttribute(): bool
@@ -137,7 +143,7 @@ class Reservasi extends Model
 
     public function getStatusKonsultasiBadgeAttribute(): string
     {
-        return $this->status_konsultasi === self::KONSULTASI_SELESAI ? 'success' : 'secondary';
+        return $this->status_konsultasi->badge();
     }
 
     public function getIsKonsultasiSelesaiAttribute(): bool

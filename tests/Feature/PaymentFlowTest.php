@@ -62,7 +62,7 @@ class PaymentFlowTest extends TestCase
             'id_reservasi' => $reservasi->id_reservasi,
             'id_pasien' => $pasien->id_pasien,
             'nominal' => $dokter->biaya_konsultasi,
-            'status_pembayaran' => Pembayaran::STATUS_PENDING,
+            'status_pembayaran' => Pembayaran::STATUS_PENDING->value,
         ]);
     }
 
@@ -87,7 +87,7 @@ class PaymentFlowTest extends TestCase
         [$pasien, , , $reservasi] = $this->buatReservasi();
         $pembayaran = $this->pembayaranUntuk($reservasi);
 
-        $this->unggahBukti($pembayaran, $pasien->user, Pembayaran::METODE_TRANSFER)
+        $this->unggahBukti($pembayaran, $pasien->user, Pembayaran::METODE_TRANSFER->value)
             ->assertRedirect()
             ->assertSessionHasNoErrors();
 
@@ -108,7 +108,7 @@ class PaymentFlowTest extends TestCase
         $this->unggahBukti(
             $pembayaran,
             $pasien->user,
-            Pembayaran::METODE_QRIS,
+            Pembayaran::METODE_QRIS->value,
             UploadedFile::fake()->create('bukti.pdf', 100, 'application/pdf')
         )->assertSessionHasErrors('bukti_pembayaran');
 
@@ -124,7 +124,7 @@ class PaymentFlowTest extends TestCase
         $this->unggahBukti(
             $pembayaran,
             $pasien->user,
-            Pembayaran::METODE_QRIS,
+            Pembayaran::METODE_QRIS->value,
             UploadedFile::fake()->image('bukti.jpg', 800, 600)->size(3000)
         )->assertSessionHasErrors('bukti_pembayaran');
 
@@ -235,7 +235,7 @@ class PaymentFlowTest extends TestCase
             'alasan_penolakan' => 'Gambar bukti kurang jelas.',
         ]);
 
-        $this->unggahBukti($pembayaran, $pasien->user, Pembayaran::METODE_QRIS)
+        $this->unggahBukti($pembayaran, $pasien->user, Pembayaran::METODE_QRIS->value)
             ->assertSessionHasNoErrors();
 
         $pembayaran->refresh();
@@ -317,7 +317,7 @@ class PaymentFlowTest extends TestCase
 
         $this->actingAs($lain->user)
             ->post(route('pasien.pembayaran.upload', $pembayaran), [
-                'metode_pembayaran' => Pembayaran::METODE_QRIS,
+                'metode_pembayaran' => Pembayaran::METODE_QRIS->value,
                 'bukti_pembayaran' => UploadedFile::fake()->image('bukti.jpg', 400, 400),
             ])
             ->assertForbidden();
@@ -424,16 +424,16 @@ class PaymentFlowTest extends TestCase
     {
         return $reservasi->pembayaran()->firstOrCreate([], [
             'id_pasien' => $reservasi->id_pasien,
-            'metode_pembayaran' => Pembayaran::METODE_QRIS,
+            'metode_pembayaran' => Pembayaran::METODE_QRIS->value,
             'nominal' => (float) ($reservasi->dokter?->biaya_konsultasi ?? 0),
-            'status_pembayaran' => Pembayaran::STATUS_PENDING,
+            'status_pembayaran' => Pembayaran::STATUS_PENDING->value,
         ]);
     }
 
     private function unggahBukti(
         Pembayaran $pembayaran,
         User $user,
-        string $metode = Pembayaran::METODE_QRIS,
+        string $metode = 'QRIS',
         ?UploadedFile $berkas = null
     ): TestResponse {
         return $this->actingAs($user)->post(route('pasien.pembayaran.upload', $pembayaran), [

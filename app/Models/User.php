@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\UserRole;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
@@ -17,11 +18,11 @@ class User extends Authenticatable
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
 
-    public const ROLE_PASIEN = 'pasien';
+    public const ROLE_PASIEN = UserRole::Pasien;
 
-    public const ROLE_DOKTER = 'dokter';
+    public const ROLE_DOKTER = UserRole::Dokter;
 
-    public const ROLE_ADMIN = 'admin';
+    public const ROLE_ADMIN = UserRole::Admin;
 
     /**
      * Get the attributes that should be cast.
@@ -33,6 +34,7 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'hak_akses' => UserRole::class,
         ];
     }
 

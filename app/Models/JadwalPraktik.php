@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\ActiveStatus;
 use Carbon\Carbon;
 use Database\Factories\JadwalPraktikFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -17,9 +18,9 @@ class JadwalPraktik extends Model
     /** @use HasFactory<JadwalPraktikFactory> */
     use HasFactory;
 
-    public const STATUS_AKTIF = 'Aktif';
+    public const STATUS_AKTIF = ActiveStatus::Aktif;
 
-    public const STATUS_TIDAK_AKTIF = 'Tidak Aktif';
+    public const STATUS_TIDAK_AKTIF = ActiveStatus::TidakAktif;
 
     protected $table = 'jadwal_praktik';
 
@@ -29,6 +30,7 @@ class JadwalPraktik extends Model
     {
         return [
             'tanggal_praktik' => 'date',
+            'status' => ActiveStatus::class,
         ];
     }
 
@@ -126,6 +128,6 @@ class JadwalPraktik extends Model
 
     public function getStatusBadgeAttribute(): string
     {
-        return $this->status === self::STATUS_AKTIF ? 'success' : 'secondary';
+        return $this->status->badge();
     }
 }

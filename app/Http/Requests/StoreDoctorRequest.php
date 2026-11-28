@@ -30,7 +30,7 @@ class StoreDoctorRequest extends FormRequest
             'spesialisasi' => ['required', 'string', 'max:100'],
             'pengalaman' => ['required', 'string', 'max:2000'],
             'biaya_konsultasi' => ['required', 'numeric', 'min:0', 'max:100000000'],
-            'status_dokter' => ['required', 'in:'.Dokter::STATUS_AKTIF.','.Dokter::STATUS_TIDAK_AKTIF],
+            'status_dokter' => ['required', 'in:'.Dokter::STATUS_AKTIF->value.','.Dokter::STATUS_TIDAK_AKTIF->value],
             'rating' => ['nullable', 'numeric', 'between:0,5'],
             'foto' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
             'password' => ['required', 'string', 'min:8', 'confirmed'],

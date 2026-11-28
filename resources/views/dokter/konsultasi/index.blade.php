@@ -70,9 +70,9 @@
                                     <div class="text-muted small">{{ $item->jam_konsultasi }}</div>
                                 </td>
                                 <td>{{ \Illuminate\Support\Str::limit($item->keluhan, 60) }}</td>
-                                <td><span class="badge text-bg-{{ $item->status_badge }}">{{ $item->status_reservasi }}</span></td>
-                                <td><span class="badge text-bg-{{ $item->verifikasi_badge }}">{{ $item->status_verifikasi }}</span></td>
-                                <td><span class="badge text-bg-{{ $item->status_konsultasi_badge }}">{{ $item->status_konsultasi }}</span></td>
+                                <td><span class="badge text-bg-{{ $item->status_badge }}">{{ $item->status_reservasi->value }}</span></td>
+                                <td><span class="badge text-bg-{{ $item->verifikasi_badge }}">{{ $item->status_verifikasi->value }}</span></td>
+                                <td><span class="badge text-bg-{{ $item->status_konsultasi_badge }}">{{ $item->status_konsultasi->value }}</span></td>
                                 <td><span class="badge text-bg-{{ $item->pembayaran?->status_badge ?? 'secondary' }}">{{ $item->pembayaran?->status_label ?? '-' }}</span></td>
                                 <td class="text-end">
                                     <a href="{{ route('dokter.konsultasi.show', $item) }}" class="panel-btn panel-btn-outline panel-btn-sm">Detail</a>

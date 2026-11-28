@@ -90,11 +90,11 @@
                                 <td>
                                     {{ $item->tanggal_konsultasi_singkat }}
                                     <div class="text-muted small">{{ $item->jam_konsultasi }}</div>
-                                    <span class="badge text-bg-{{ $item->status_konsultasi_badge }}">{{ $item->status_konsultasi }}</span>
+                                    <span class="badge text-bg-{{ $item->status_konsultasi_badge }}">{{ $item->status_konsultasi->value }}</span>
                                 </td>
                                 <td><strong>{{ $item->no_antrean_format }}</strong></td>
-                                <td><span class="badge text-bg-{{ $item->status_badge }}">{{ $item->status_reservasi }}</span></td>
-                                <td><span class="badge text-bg-{{ $item->verifikasi_badge }}">{{ $item->status_verifikasi }}</span></td>
+                                <td><span class="badge text-bg-{{ $item->status_badge }}">{{ $item->status_reservasi->value }}</span></td>
+                                <td><span class="badge text-bg-{{ $item->verifikasi_badge }}">{{ $item->status_verifikasi->value }}</span></td>
                                 <td class="text-end">
                                     <a href="{{ route('admin.reservasi.show', $item) }}" class="panel-btn panel-btn-outline panel-btn-sm">Detail</a>
                                 </td>

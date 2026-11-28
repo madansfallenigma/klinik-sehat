@@ -8,8 +8,8 @@
             </div>
         </div>
         <div class="receipt-status">
-            <span class="badge text-bg-{{ $reservasi->status_badge }}">{{ $reservasi->status_reservasi }}</span>
-            <span class="badge text-bg-{{ $reservasi->verifikasi_badge }}">{{ $reservasi->status_verifikasi }}</span>
+            <span class="badge text-bg-{{ $reservasi->status_badge }}">{{ $reservasi->status_reservasi->value }}</span>
+            <span class="badge text-bg-{{ $reservasi->verifikasi_badge }}">{{ $reservasi->status_verifikasi->value }}</span>
             @if ($reservasi->pembayaran)
                 <span class="badge text-bg-{{ $reservasi->pembayaran->status_badge }}">Pembayaran: {{ $reservasi->pembayaran->status_label }}</span>
             @endif
@@ -64,7 +64,7 @@
         </div>
         <div class="receipt-row">
             <span>Status Reservasi</span>
-            <strong>{{ $reservasi->status_reservasi }}</strong>
+            <strong>{{ $reservasi->status_reservasi->value }}</strong>
         </div>
         <div class="receipt-row">
             <span>Status Pembayaran</span>

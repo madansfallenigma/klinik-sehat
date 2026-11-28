@@ -74,7 +74,7 @@
                                         </td>
                                         <td>{{ $item->jam_konsultasi }}</td>
                                         <td>{{ \Illuminate\Support\Str::limit($item->keluhan, 48) }}</td>
-                                        <td><span class="badge text-bg-{{ $item->verifikasi_badge }}">{{ $item->status_verifikasi }}</span></td>
+                                        <td><span class="badge text-bg-{{ $item->verifikasi_badge }}">{{ $item->status_verifikasi->value }}</span></td>
                                         <td class="text-end">
                                             <a href="{{ route('dokter.konsultasi.show', $item) }}" class="panel-btn panel-btn-outline panel-btn-sm">Detail</a>
                                         </td>
@@ -104,7 +104,7 @@
                                         <strong class="d-block">{{ $jadwal->tanggal_format }}</strong>
                                         <span class="text-muted small">{{ $jadwal->jam_format }}</span>
                                     </div>
-                                    <span class="badge text-bg-{{ $jadwal->status_badge }}">{{ $jadwal->status }}</span>
+                                    <span class="badge text-bg-{{ $jadwal->status_badge }}">{{ $jadwal->status->value }}</span>
                                 </div>
                                 <div class="panel-meta mt-2">
                                     <span><i class="bi bi-people me-1"></i>{{ $jadwal->jumlah_terisi }}/{{ $jadwal->kuota_antrean }} antrean</span>

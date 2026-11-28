@@ -31,7 +31,7 @@ class AdminScheduleTest extends TestCase
     public function test_admin_can_edit_schedule_of_inactive_doctor(): void
     {
         $dokter = Dokter::factory()->create([
-            'status_dokter' => Dokter::STATUS_TIDAK_AKTIF,
+            'status_dokter' => Dokter::STATUS_TIDAK_AKTIF->value,
         ]);
         $jadwal = JadwalPraktik::factory()->create(['id_dokter' => $dokter->id_dokter]);
 
@@ -62,7 +62,7 @@ class AdminScheduleTest extends TestCase
             'jam_mulai' => '09:00',
             'jam_selesai' => '12:00',
             'kuota_antrean' => 5,
-            'status' => JadwalPraktik::STATUS_AKTIF,
+            'status' => JadwalPraktik::STATUS_AKTIF->value,
         ];
     }
 }

@@ -110,8 +110,22 @@
                     </div>
 
                     @if ($pembayaran->status_pembayaran !== \App\Models\Pembayaran::STATUS_TERVERIFIKASI)
+                        @if ($midtransEnabled)
+                            <div class="content-card">
+                                <h2>Bayar Otomatis dengan Midtrans</h2>
+                                <p class="text-muted small">Pembayaran akan dikonfirmasi otomatis setelah berhasil. Anda dapat memilih QRIS, virtual account, e-wallet, atau metode lain yang tersedia di Midtrans.</p>
+                                <div class="d-flex flex-wrap gap-2 align-items-center">
+                                    <button type="button" class="btn btn-clinic" id="btn-midtrans-pay">
+                                        <i class="bi bi-credit-card me-1"></i> Bayar Sekarang
+                                    </button>
+                                    <span class="small text-muted" id="midtrans-status"></span>
+                                </div>
+                            </div>
+                        @endif
+
                         <div class="content-card">
-                            <h2>Upload Bukti Pembayaran</h2>
+                            <h2>Upload Bukti Pembayaran Manual</h2>
+                            <p class="text-muted small">Jika Anda membayar manual melalui QRIS/transfer bank, unggah bukti pembayaran di sini.</p>
                             @if ($pembayaran->bukti_pembayaran)
                                 <div class="mb-3">
                                     <small class="text-muted d-block">Bukti yang telah diunggah:</small>
@@ -125,11 +139,11 @@
                                 <div class="mb-3">
                                     <label class="form-label">Metode pembayaran yang digunakan <span class="text-danger">*</span></label>
                                     <div class="form-check">
-                                        <input class="form-check-input" type="radio" name="metode_pembayaran" id="metode-qris" value="{{ \App\Models\Pembayaran::METODE_QRIS }}" @checked(old('metode_pembayaran', $pembayaran->metode_pembayaran) === \App\Models\Pembayaran::METODE_QRIS)>
+                                        <input class="form-check-input" type="radio" name="metode_pembayaran" id="metode-qris" value="{{ \App\Models\Pembayaran::METODE_QRIS->value }}" @checked(old('metode_pembayaran', $pembayaran->metode_pembayaran?->value) === \App\Models\Pembayaran::METODE_QRIS->value)>
                                         <label class="form-check-label" for="metode-qris">QRIS</label>
                                     </div>
                                     <div class="form-check">
-                                        <input class="form-check-input" type="radio" name="metode_pembayaran" id="metode-transfer" value="{{ \App\Models\Pembayaran::METODE_TRANSFER }}" @checked(old('metode_pembayaran', $pembayaran->metode_pembayaran) === \App\Models\Pembayaran::METODE_TRANSFER)>
+                                        <input class="form-check-input" type="radio" name="metode_pembayaran" id="metode-transfer" value="{{ \App\Models\Pembayaran::METODE_TRANSFER->value }}" @checked(old('metode_pembayaran', $pembayaran->metode_pembayaran?->value) === \App\Models\Pembayaran::METODE_TRANSFER->value)>
                                         <label class="form-check-label" for="metode-transfer">Transfer Bank</label>
                                     </div>
                                     @error('metode_pembayaran')
@@ -157,7 +171,7 @@
                         <h2>Status Pembayaran</h2>
                         <ul class="summary-list">
                             <li><span>Status</span><strong><span class="badge text-bg-{{ $pembayaran->status_badge }}">{{ $pembayaran->status_label }}</span></strong></li>
-                            <li><span>Status reservasi</span><strong>{{ $reservasi->status_reservasi }}</strong></li>
+                            <li><span>Status reservasi</span><strong>{{ $reservasi->status_reservasi->value }}</strong></li>
                             <li><span>Nomor antrean</span><strong>{{ $reservasi->no_antrean_format }}</strong></li>
                             <li><span>Waktu pembayaran</span><strong>{{ $pembayaran->waktu_pembayaran_format }}</strong></li>
                             <li><span>Waktu verifikasi</span><strong>{{ $pembayaran->waktu_verifikasi_format }}</strong></li>
@@ -195,4 +209,41 @@
             </div>
         </div>
     </section>
+
+    @if ($midtransEnabled && $pembayaran->status_pembayaran !== \App\Models\Pembayaran::STATUS_TERVERIFIKASI)
+        <script src="{{ $midtransSnapUrl }}" data-client-key="{{ $midtransClientKey }}"></script>
+        <script>
+            document.addEventListener('DOMContentLoaded', function () {
+                const btn = document.getElementById('btn-midtrans-pay');
+                const status = document.getElementById('midtrans-status');
+                if (!btn) return;
+                btn.addEventListener('click', async function () {
+                    btn.disabled = true;
+                    status.textContent = 'Memproses...';
+                    try {
+                        const res = await fetch('{{ route('pasien.pembayaran.midtrans.token', $pembayaran) }}', {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'Accept': 'application/json',
+                                'X-CSRF-TOKEN': '{{ csrf_token() }}'
+                            },
+                            body: JSON.stringify({})
+                        });
+                        const data = await res.json();
+                        if (!res.ok) throw new Error(data.message || 'Gagal membuat transaksi.');
+                        window.snap.pay(data.snap_token, {
+                            onSuccess: function () { window.location.reload(); },
+                            onPending: function () { window.location.reload(); },
+                            onError: function () { status.textContent = 'Pembayaran gagal. Silakan coba lagi.'; btn.disabled = false; },
+                            onClose: function () { status.textContent = ''; btn.disabled = false; }
+                        });
+                    } catch (e) {
+                        status.textContent = e.message || 'Terjadi kesalahan.';
+                        btn.disabled = false;
+                    }
+                });
+            });
+        </script>
+    @endif
 @endsection

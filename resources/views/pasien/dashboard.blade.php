@@ -71,7 +71,7 @@
                                 </div>
                                 <div class="next-appointment-item">
                                     <small>Verifikasi</small>
-                                    <strong>{{ $reservasiBerikutnya->status_verifikasi }}</strong>
+                                    <strong>{{ $reservasiBerikutnya->status_verifikasi->value }}</strong>
                                 </div>
                             </div>
 
@@ -131,7 +131,7 @@
                                                     <small class="text-muted">{{ $item->jam_konsultasi }}</small>
                                                 </td>
                                                 <td>
-                                                    <span class="badge text-bg-{{ $item->status_badge }}">{{ $item->status_reservasi }}</span>
+                                                    <span class="badge text-bg-{{ $item->status_badge }}">{{ $item->status_reservasi->value }}</span>
                                                 </td>
                                                 <td class="text-end">
                                                     <a href="{{ route('pasien.reservasi.show', $item) }}" class="btn btn-sm btn-light border">Detail</a>

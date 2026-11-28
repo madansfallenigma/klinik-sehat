@@ -48,12 +48,12 @@ class ReportTest extends TestCase
     {
         [$admin, $reservasiA, $reservasiB] = $this->buatDataLaporan();
 
-        $reservasiA->update(['status_konsultasi' => Reservasi::KONSULTASI_SELESAI]);
+        $reservasiA->update(['status_konsultasi' => Reservasi::KONSULTASI_SELESAI->value]);
 
         $this->actingAs($admin)
             ->get(route('admin.laporan.index', [
                 ...$this->filterDefault(),
-                'konsultasi' => Reservasi::KONSULTASI_SELESAI,
+                'konsultasi' => Reservasi::KONSULTASI_SELESAI->value,
             ]))
             ->assertOk()
             ->assertSee($reservasiA->no_reservasi)

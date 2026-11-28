@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\ActiveStatus;
 use Database\Factories\DokterFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
@@ -29,9 +30,9 @@ class Dokter extends Model
     /** @use HasFactory<DokterFactory> */
     use HasFactory;
 
-    public const STATUS_AKTIF = 'Aktif';
+    public const STATUS_AKTIF = ActiveStatus::Aktif;
 
-    public const STATUS_TIDAK_AKTIF = 'Tidak Aktif';
+    public const STATUS_TIDAK_AKTIF = ActiveStatus::TidakAktif;
 
     protected $table = 'dokter';
 
@@ -42,6 +43,7 @@ class Dokter extends Model
         return [
             'biaya_konsultasi' => 'decimal:2',
             'rating' => 'decimal:1',
+            'status_dokter' => ActiveStatus::class,
         ];
     }
 

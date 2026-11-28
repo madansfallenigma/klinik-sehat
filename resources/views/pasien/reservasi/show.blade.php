@@ -41,9 +41,9 @@
                     <div class="content-card">
                         <h2>Status Reservasi</h2>
                         <ul class="summary-list">
-                            <li><span>Status</span><strong><span class="badge text-bg-{{ $reservasi->status_badge }}">{{ $reservasi->status_reservasi }}</span></strong></li>
-                            <li><span>Verifikasi</span><strong><span class="badge text-bg-{{ $reservasi->verifikasi_badge }}">{{ $reservasi->status_verifikasi }}</span></strong></li>
-                            <li><span>Konsultasi</span><strong><span class="badge text-bg-{{ $reservasi->status_konsultasi_badge }}">{{ $reservasi->status_konsultasi }}</span></strong></li>
+                            <li><span>Status</span><strong><span class="badge text-bg-{{ $reservasi->status_badge }}">{{ $reservasi->status_reservasi->value }}</span></strong></li>
+                            <li><span>Verifikasi</span><strong><span class="badge text-bg-{{ $reservasi->verifikasi_badge }}">{{ $reservasi->status_verifikasi->value }}</span></strong></li>
+                            <li><span>Konsultasi</span><strong><span class="badge text-bg-{{ $reservasi->status_konsultasi_badge }}">{{ $reservasi->status_konsultasi->value }}</span></strong></li>
                             <li><span>Nomor antrean</span><strong>{{ $reservasi->no_antrean_format }}</strong></li>
                             <li><span>Dibuat pada</span><strong>{{ $reservasi->tanggal_reservasi?->locale('id')->translatedFormat('d M Y, H:i') ?? '-' }} WIB</strong></li>
                         </ul>
@@ -55,7 +55,7 @@
                         @if ($pembayaran)
                             <ul class="summary-list">
                                 <li><span>Status</span><strong><span class="badge text-bg-{{ $pembayaran->status_badge }}">{{ $pembayaran->status_label }}</span></strong></li>
-                                <li><span>Metode</span><strong>{{ $pembayaran->metode_pembayaran }}</strong></li>
+                                <li><span>Metode</span><strong>{{ $pembayaran->metode_pembayaran->value }}</strong></li>
                                 <li><span>Nominal</span><strong>{{ $pembayaran->nominal_format }}</strong></li>
                             </ul>
                             @if ($pembayaran->status_pembayaran === \App\Models\Pembayaran::STATUS_DITOLAK)

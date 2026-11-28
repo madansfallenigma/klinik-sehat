@@ -34,7 +34,7 @@
             <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0">
                 <li class="px-3 py-2">
                     <div class="fw-semibold">{{ auth()->user()->nama }}</div>
-                    <div class="small text-muted text-capitalize">{{ auth()->user()->hak_akses }}</div>
+                    <div class="small text-muted text-capitalize">{{ auth()->user()->hak_akses->label() }}</div>
                 </li>
                 <li><hr class="dropdown-divider"></li>
                 <li>

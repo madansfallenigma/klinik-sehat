@@ -45,7 +45,7 @@
             <span class="user-avatar">{{ mb_strtoupper(mb_substr((string) $user->nama, 0, 1)) ?: '?' }}</span>
             <span>
                 <strong>{{ $user->nama }}</strong>
-                <small>{{ ucfirst($user->hak_akses) }}</small>
+                <small>{{ $user->hak_akses->label() }}</small>
             </span>
         </div>
         <form method="POST" action="{{ route('logout') }}">

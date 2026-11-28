@@ -7,6 +7,7 @@ use App\Http\Requests\StoreDoctorRequest;
 use App\Http\Requests\UpdateDoctorRequest;
 use App\Models\Dokter;
 use App\Models\User;
+use App\Services\AuditService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
@@ -47,7 +48,7 @@ class DoctorController extends Controller
         $data = $request->validated();
         $foto = $request->file('foto')?->store('dokter', 'public');
 
-        DB::transaction(function () use ($data, $foto): void {
+        $dokter = DB::transaction(function () use ($data, $foto): Dokter {
             $user = User::create([
                 'nama' => $data['nama_dokter'],
                 'email' => $data['email'],
@@ -56,7 +57,7 @@ class DoctorController extends Controller
                 'hak_akses' => User::ROLE_DOKTER,
             ]);
 
-            Dokter::create([
+            return Dokter::create([
                 'id_pengguna' => $user->id,
                 'nama_dokter' => $data['nama_dokter'],
                 'jenis_kelamin' => $data['jenis_kelamin'],
@@ -70,6 +71,8 @@ class DoctorController extends Controller
                 'foto' => $foto,
             ]);
         });
+
+        app(AuditService::class)->log('doctor.created', 'Admin menambahkan dokter '.$dokter->nama_dokter.'.', $dokter);
 
         return redirect()
             ->route('admin.dokter.index')
@@ -143,6 +146,8 @@ class DoctorController extends Controller
             Storage::disk('public')->delete($fotoLama);
         }
 
+        app(AuditService::class)->log('doctor.updated', 'Admin memperbarui data dokter '.$dokter->nama_dokter.'.', $dokter);
+
         return redirect()
             ->route('admin.dokter.index')
             ->with('success', 'Data dokter berhasil diperbarui.');
@@ -158,6 +163,8 @@ class DoctorController extends Controller
 
         $foto = $dokter->foto;
         $user = $dokter->user;
+
+        app(AuditService::class)->log('doctor.deleted', 'Admin menghapus dokter '.$dokter->nama_dokter.'.', $dokter);
 
         DB::transaction(function () use ($dokter, $user): void {
             $dokter->delete();

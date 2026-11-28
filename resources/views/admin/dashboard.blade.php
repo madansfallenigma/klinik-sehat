@@ -77,7 +77,7 @@
                                         </td>
                                         <td>{{ $jadwal->jam_format }}</td>
                                         <td>{{ $jadwal->jumlah_terisi }}/{{ $jadwal->kuota_antrean }}</td>
-                                        <td><span class="badge text-bg-{{ $jadwal->status_badge }}">{{ $jadwal->status }}</span></td>
+                                        <td><span class="badge text-bg-{{ $jadwal->status_badge }}">{{ $jadwal->status->value }}</span></td>
                                     </tr>
                                 @endforeach
                             </tbody>
@@ -114,7 +114,7 @@
                                         <td><strong>{{ $item->no_antrean_format }}</strong></td>
                                         <td>{{ $item->pasien?->nama }}</td>
                                         <td>{{ $item->dokter?->nama_dokter }}</td>
-                                        <td><span class="badge text-bg-{{ $item->verifikasi_badge }}">{{ $item->status_verifikasi }}</span></td>
+                                        <td><span class="badge text-bg-{{ $item->verifikasi_badge }}">{{ $item->status_verifikasi->value }}</span></td>
                                         <td class="text-end">
                                             <a href="{{ route('admin.reservasi.show', $item) }}" class="panel-btn panel-btn-light panel-btn-sm">Detail</a>
                                         </td>
@@ -165,8 +165,8 @@
                                     <div class="text-muted small">{{ $item->jam_konsultasi }}</div>
                                 </td>
                                 <td>{{ $item->no_antrean_format }}</td>
-                                <td><span class="badge text-bg-{{ $item->status_badge }}">{{ $item->status_reservasi }}</span></td>
-                                <td><span class="badge text-bg-{{ $item->verifikasi_badge }}">{{ $item->status_verifikasi }}</span></td>
+                                <td><span class="badge text-bg-{{ $item->status_badge }}">{{ $item->status_reservasi->value }}</span></td>
+                                <td><span class="badge text-bg-{{ $item->verifikasi_badge }}">{{ $item->status_verifikasi->value }}</span></td>
                                 <td class="text-end">
                                     <a href="{{ route('admin.reservasi.show', $item) }}" class="panel-btn panel-btn-outline panel-btn-sm">Detail</a>
                                 </td>

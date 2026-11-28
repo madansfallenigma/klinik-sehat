@@ -71,7 +71,7 @@
                                     {{ $item->reservasi?->pasien?->nama ?? '-' }}
                                     <div class="text-muted small">{{ $item->reservasi?->pasien?->nik ?? '-' }}</div>
                                 </td>
-                                <td>{{ $item->metode_pembayaran }}</td>
+                                <td>{{ $item->metode_pembayaran->value }}</td>
                                 <td><strong>{{ $item->nominal_format }}</strong></td>
                                 <td>{{ $item->waktu_pembayaran_format }}</td>
                                 <td><span class="badge text-bg-{{ $item->status_badge }}">{{ $item->status_label }}</span></td>

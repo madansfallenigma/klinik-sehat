@@ -37,7 +37,7 @@ class UpdateScheduleRequest extends FormRequest
             'id_dokter' => [
                 'required',
                 Rule::exists('dokter', 'id_dokter')->where(function (QueryBuilder $query) use ($idDokterSekarang): void {
-                    $query->where('status_dokter', Dokter::STATUS_AKTIF);
+                    $query->where('status_dokter', Dokter::STATUS_AKTIF->value);
 
                     if ($idDokterSekarang !== null) {
                         $query->orWhere('id_dokter', $idDokterSekarang);
@@ -51,7 +51,7 @@ class UpdateScheduleRequest extends FormRequest
             'jam_mulai' => ['required', 'date_format:H:i'],
             'jam_selesai' => ['required', 'date_format:H:i', 'after:jam_mulai'],
             'kuota_antrean' => ['required', 'integer', 'min:1', 'max:500'],
-            'status' => ['required', 'in:'.JadwalPraktik::STATUS_AKTIF.','.JadwalPraktik::STATUS_TIDAK_AKTIF],
+            'status' => ['required', 'in:'.JadwalPraktik::STATUS_AKTIF->value.','.JadwalPraktik::STATUS_TIDAK_AKTIF->value],
         ];
     }
 }

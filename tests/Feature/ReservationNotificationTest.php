@@ -93,7 +93,7 @@ class ReservationNotificationTest extends TestCase
 
         $pembayaran = Pembayaran::factory()->forReservasi($reservasi)->create([
             'bukti_pembayaran' => 'bukti-pembayaran/contoh.jpg',
-            'status_pembayaran' => Pembayaran::STATUS_MENUNGGU,
+            'status_pembayaran' => Pembayaran::STATUS_MENUNGGU->value,
             'waktu_pembayaran' => now(),
         ]);
 

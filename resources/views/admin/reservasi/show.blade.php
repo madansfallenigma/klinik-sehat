@@ -116,15 +116,15 @@
                     </div>
                     <div class="panel-detail-item">
                         <small>Status reservasi</small>
-                        <strong>{{ $reservasi->status_reservasi }}</strong>
+                        <strong>{{ $reservasi->status_reservasi->value }}</strong>
                     </div>
                     <div class="panel-detail-item">
                         <small>Status verifikasi</small>
-                        <strong>{{ $reservasi->status_verifikasi }}</strong>
+                        <strong>{{ $reservasi->status_verifikasi->value }}</strong>
                     </div>
                     <div class="panel-detail-item">
                         <small>Status konsultasi</small>
-                        <strong><span class="badge text-bg-{{ $reservasi->status_konsultasi_badge }}">{{ $reservasi->status_konsultasi }}</span></strong>
+                        <strong><span class="badge text-bg-{{ $reservasi->status_konsultasi_badge }}">{{ $reservasi->status_konsultasi->value }}</span></strong>
                     </div>
                 </div>
             </div>

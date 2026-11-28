@@ -77,7 +77,7 @@
                                     <div class="text-muted small">Sisa {{ $item->sisa_kuota }}</div>
                                 </td>
                                 <td>
-                                    <span class="badge text-bg-{{ $item->status_badge }}">{{ $item->status }}</span>
+                                    <span class="badge text-bg-{{ $item->status_badge }}">{{ $item->status->value }}</span>
                                     @if ($item->is_penuh)
                                         <span class="badge text-bg-danger">Penuh</span>
                                     @endif

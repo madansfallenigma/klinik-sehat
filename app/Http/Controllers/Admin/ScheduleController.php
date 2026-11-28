@@ -7,6 +7,7 @@ use App\Http\Requests\StoreScheduleRequest;
 use App\Http\Requests\UpdateScheduleRequest;
 use App\Models\Dokter;
 use App\Models\JadwalPraktik;
+use App\Services\AuditService;
 use Carbon\Carbon;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
@@ -59,7 +60,9 @@ class ScheduleController extends Controller
                 ->withInput();
         }
 
-        JadwalPraktik::create($data);
+        $jadwal = JadwalPraktik::create($data);
+
+        app(AuditService::class)->log('schedule.created', 'Admin menambahkan jadwal praktik #'.$jadwal->id_jadwal.'.', $jadwal);
 
         return redirect()
             ->route('admin.jadwal.index')
@@ -117,6 +120,8 @@ class ScheduleController extends Controller
 
         $jadwal->update($data);
 
+        app(AuditService::class)->log('schedule.updated', 'Admin memperbarui jadwal praktik #'.$jadwal->id_jadwal.'.', $jadwal);
+
         return redirect()
             ->route('admin.jadwal.index')
             ->with('success', 'Jadwal praktik berhasil diperbarui.');
@@ -129,6 +134,8 @@ class ScheduleController extends Controller
                 ->route('admin.jadwal.index')
                 ->with('error', 'Jadwal tidak dapat dihapus karena sudah memiliki reservasi.');
         }
+
+        app(AuditService::class)->log('schedule.deleted', 'Admin menghapus jadwal praktik #'.$jadwal->id_jadwal.'.', $jadwal);
 
         $jadwal->delete();
 

@@ -66,7 +66,7 @@
                                 <td>{{ $item->jadwal_praktik_count }}</td>
                                 <td>{{ $item->reservasi_count }}</td>
                                 <td>
-                                    <span class="badge text-bg-{{ $item->status_dokter === \App\Models\Dokter::STATUS_AKTIF ? 'success' : 'secondary' }}">{{ $item->status_dokter }}</span>
+                                    <span class="badge text-bg-{{ $item->status_dokter === \App\Models\Dokter::STATUS_AKTIF ? 'success' : 'secondary' }}">{{ $item->status_dokter->value }}</span>
                                 </td>
                                 <td class="text-end">
                                     <div class="table-actions justify-content-end">

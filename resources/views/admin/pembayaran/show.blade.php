@@ -72,7 +72,7 @@
                 <div class="panel-detail-grid">
                     <div class="panel-detail-item">
                         <small>Metode pembayaran</small>
-                        <strong>{{ $pembayaran->metode_pembayaran }}</strong>
+                        <strong>{{ $pembayaran->metode_pembayaran->value }}</strong>
                     </div>
                     <div class="panel-detail-item">
                         <small>Nominal pembayaran</small>

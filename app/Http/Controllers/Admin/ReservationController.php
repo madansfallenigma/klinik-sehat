@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Dokter;
 use App\Models\Reservasi;
 use App\Notifications\ReservationCancelled;
+use App\Services\AuditService;
 use App\Services\NotificationService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
@@ -70,6 +71,14 @@ class ReservationController extends Controller
 
         $reservasi->update(['status_verifikasi' => Reservasi::VERIFIKASI_SUDAH]);
 
+        app(AuditService::class)->log(
+            'reservation.verified',
+            'Admin memverifikasi reservasi '.$reservasi->no_reservasi.'.',
+            $reservasi,
+            ['status_verifikasi' => Reservasi::VERIFIKASI_BELUM->value],
+            ['status_verifikasi' => Reservasi::VERIFIKASI_SUDAH->value],
+        );
+
         return back()->with('success', 'Reservasi berhasil diverifikasi.');
     }
 
@@ -85,6 +94,14 @@ class ReservationController extends Controller
         $notificationService->send(
             $reservasi->pasien?->user,
             new ReservationCancelled($reservasi, 'Reservasi dibatalkan oleh admin klinik.')
+        );
+
+        app(AuditService::class)->log(
+            'reservation.cancelled_by_admin',
+            'Admin membatalkan reservasi '.$reservasi->no_reservasi.'.',
+            $reservasi,
+            ['status_reservasi' => Reservasi::STATUS_BERHASIL->value],
+            ['status_reservasi' => Reservasi::STATUS_DIBATALKAN->value],
         );
 
         return back()->with('success', 'Reservasi berhasil dibatalkan.');

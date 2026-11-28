@@ -80,12 +80,12 @@ class ReportController extends Controller
                         $item->pasien?->nama,
                         $item->pasien?->nik,
                         $item->dokter?->nama_dokter,
-                        $item->status_reservasi,
-                        $item->status_verifikasi,
-                        $item->status_konsultasi,
+                        $item->status_reservasi->value,
+                        $item->status_verifikasi->value,
+                        $item->status_konsultasi->value,
                         $item->pembayaran?->status_label ?? '-',
                         $item->pembayaran ? (float) $item->pembayaran->nominal : 0,
-                        $item->pembayaran?->metode_pembayaran ?? '-',
+                        $item->pembayaran?->metode_pembayaran->value ?? '-',
                     ]);
                 }
             });

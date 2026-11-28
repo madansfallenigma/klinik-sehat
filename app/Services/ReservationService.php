@@ -111,6 +111,14 @@ class ReservationService
 
             $terkunci->update(['status_reservasi' => Reservasi::STATUS_DIBATALKAN]);
 
+            app(AuditService::class)->log(
+                'reservation.cancelled_by_patient',
+                'Pasien membatalkan reservasi '.$terkunci->no_reservasi.'.',
+                $terkunci,
+                ['status_reservasi' => Reservasi::STATUS_BERHASIL->value],
+                ['status_reservasi' => Reservasi::STATUS_DIBATALKAN->value],
+            );
+
             return $terkunci;
         });
     }
@@ -148,11 +156,29 @@ class ReservationService
                         $jadwal->tanggal_praktik->toDateString()
                     );
 
+                    $nilaiLama = [
+                        'id_jadwal' => $terkunci->id_jadwal,
+                        'tanggal_konsultasi' => $terkunci->tanggal_konsultasi?->toDateString(),
+                        'no_antrean' => $terkunci->no_antrean,
+                    ];
+
                     $terkunci->update([
                         'id_jadwal' => $jadwal->id_jadwal,
                         'tanggal_konsultasi' => $jadwal->tanggal_praktik->toDateString(),
                         'no_antrean' => $noAntrean,
                     ]);
+
+                    app(AuditService::class)->log(
+                        'reservation.rescheduled',
+                        'Pasien mengubah jadwal reservasi '.$terkunci->no_reservasi.'.',
+                        $terkunci,
+                        $nilaiLama,
+                        [
+                            'id_jadwal' => $jadwal->id_jadwal,
+                            'tanggal_konsultasi' => $jadwal->tanggal_praktik->toDateString(),
+                            'no_antrean' => $noAntrean,
+                        ],
+                    );
 
                     return $terkunci;
                 });

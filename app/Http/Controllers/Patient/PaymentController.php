@@ -6,8 +6,10 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\UploadBuktiPembayaranRequest;
 use App\Models\Pembayaran;
 use App\Models\Reservasi;
+use App\Services\MidtransService;
 use App\Services\PaymentProofService;
 use Illuminate\Contracts\View\View;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -55,6 +57,8 @@ class PaymentController extends Controller
             ->limit(5)
             ->get() ?? collect();
 
+        $midtrans = app(MidtransService::class);
+
         return view('pasien.pembayaran.show', [
             'reservasi' => $reservasi,
             'pembayaran' => $pembayaran,
@@ -63,6 +67,11 @@ class PaymentController extends Controller
             'qrisUrl' => $this->resolveQrisUrl((string) config('payment.qris.image'), (string) config('payment.placeholder_image')),
             'bank' => config('payment.bank'),
             'placeholderImage' => config('payment.placeholder_image'),
+            'midtransEnabled' => $midtrans->enabled(),
+            'midtransClientKey' => (string) config('payment.midtrans.client_key'),
+            'midtransSnapUrl' => (bool) config('payment.midtrans.is_production')
+                ? 'https://app.midtrans.com/snap/snap.js'
+                : 'https://app.sandbox.midtrans.com/snap/snap.js',
         ]);
     }
 
@@ -97,6 +106,7 @@ class PaymentController extends Controller
 
             $terkunci->update([
                 'metode_pembayaran' => $request->string('metode_pembayaran')->toString(),
+                'payment_gateway' => 'manual',
                 'bukti_pembayaran' => $path,
                 'status_pembayaran' => Pembayaran::STATUS_MENUNGGU,
                 'alasan_penolakan' => null,
@@ -111,6 +121,34 @@ class PaymentController extends Controller
         });
 
         return back()->with('success', 'Bukti pembayaran berhasil diunggah. Menunggu verifikasi admin.');
+    }
+
+    public function midtransToken(Pembayaran $pembayaran, MidtransService $midtrans): JsonResponse
+    {
+        Gate::authorize('view', $pembayaran);
+
+        abort_unless($midtrans->enabled(), 503, 'Payment gateway belum dikonfigurasi.');
+
+        $pembayaran->loadMissing('reservasi');
+
+        abort_if(
+            $pembayaran->reservasi?->status_reservasi === Reservasi::STATUS_DIBATALKAN,
+            422,
+            'Reservasi ini sudah dibatalkan.'
+        );
+
+        abort_if(
+            $pembayaran->status_pembayaran === Pembayaran::STATUS_TERVERIFIKASI,
+            422,
+            'Pembayaran ini sudah terverifikasi.'
+        );
+
+        $snapToken = $midtrans->createSnapToken($pembayaran);
+
+        return response()->json([
+            'snap_token' => $snapToken,
+            'redirect_url' => route('pasien.pembayaran.show', $pembayaran->reservasi),
+        ]);
     }
 
     public function bukti(Pembayaran $pembayaran, PaymentProofService $proofService): Response

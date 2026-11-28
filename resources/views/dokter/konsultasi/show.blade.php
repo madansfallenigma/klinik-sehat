@@ -90,15 +90,15 @@
                 <div class="panel-detail-grid">
                     <div class="panel-detail-item">
                         <small>Reservasi</small>
-                        <strong><span class="badge text-bg-{{ $reservasi->status_badge }}">{{ $reservasi->status_reservasi }}</span></strong>
+                        <strong><span class="badge text-bg-{{ $reservasi->status_badge }}">{{ $reservasi->status_reservasi->value }}</span></strong>
                     </div>
                     <div class="panel-detail-item">
                         <small>Verifikasi</small>
-                        <strong><span class="badge text-bg-{{ $reservasi->verifikasi_badge }}">{{ $reservasi->status_verifikasi }}</span></strong>
+                        <strong><span class="badge text-bg-{{ $reservasi->verifikasi_badge }}">{{ $reservasi->status_verifikasi->value }}</span></strong>
                     </div>
                     <div class="panel-detail-item">
                         <small>Konsultasi</small>
-                        <strong><span class="badge text-bg-{{ $reservasi->status_konsultasi_badge }}">{{ $reservasi->status_konsultasi }}</span></strong>
+                        <strong><span class="badge text-bg-{{ $reservasi->status_konsultasi_badge }}">{{ $reservasi->status_konsultasi->value }}</span></strong>
                     </div>
                     <div class="panel-detail-item">
                         <small>Dibuat pada</small>

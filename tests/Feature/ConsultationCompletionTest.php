@@ -83,7 +83,7 @@ class ConsultationCompletionTest extends TestCase
     {
         [, $reservasi, $pasien] = $this->buatReservasiTerverifikasi();
 
-        $reservasi->update(['status_konsultasi' => Reservasi::KONSULTASI_SELESAI]);
+        $reservasi->update(['status_konsultasi' => Reservasi::KONSULTASI_SELESAI->value]);
 
         $this->actingAs($pasien->user)
             ->get(route('pasien.reservasi.show', $reservasi))

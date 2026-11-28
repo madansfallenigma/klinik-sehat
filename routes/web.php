@@ -13,6 +13,7 @@ use App\Http\Controllers\Doctor\ConsultationController as DoctorConsultationCont
 use App\Http\Controllers\Doctor\DashboardController as DoctorDashboardController;
 use App\Http\Controllers\DoctorCatalogController;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\MidtransWebhookController;
 use App\Http\Controllers\Patient\BookingController;
 use App\Http\Controllers\Patient\DashboardController as PatientDashboardController;
 use App\Http\Controllers\Patient\PaymentController as PatientPaymentController;
@@ -28,18 +29,20 @@ Route::get('/dokter/{dokter}', [DoctorCatalogController::class, 'show'])
     ->whereNumber('dokter')
     ->name('dokter.show');
 
+Route::post('/midtrans/webhook', MidtransWebhookController::class)->name('midtrans.webhook');
+
 Route::middleware('guest')->group(function (): void {
     Route::get('/login', [LoginController::class, 'show'])->name('login');
     Route::post('/login', [LoginController::class, 'store'])->name('login.store');
     Route::get('/register', [RegisterController::class, 'show'])->name('register');
-    Route::post('/register', [RegisterController::class, 'store'])->name('register.store');
+    Route::post('/register', [RegisterController::class, 'store'])->middleware('throttle:6,1')->name('register.store');
 
     Route::get('/forgot-password', [PasswordResetController::class, 'request'])->name('password.request');
     Route::post('/forgot-password', [PasswordResetController::class, 'email'])
         ->middleware('throttle:6,1')
         ->name('password.email');
     Route::get('/reset-password/{token}', [PasswordResetController::class, 'reset'])->name('password.reset');
-    Route::post('/reset-password', [PasswordResetController::class, 'update'])->name('password.update');
+    Route::post('/reset-password', [PasswordResetController::class, 'update'])->middleware('throttle:6,1')->name('password.update');
 });
 
 Route::post('/logout', [LoginController::class, 'destroy'])
@@ -60,7 +63,7 @@ Route::middleware(['auth', 'role:pasien'])
             ->whereNumber('dokter')
             ->name('reservasi.create');
         Route::post('/reservasi/ringkasan', [BookingController::class, 'preview'])->name('reservasi.preview');
-        Route::post('/reservasi', [BookingController::class, 'store'])->name('reservasi.store');
+        Route::post('/reservasi', [BookingController::class, 'store'])->middleware('throttle:20,1')->name('reservasi.store');
 
         Route::get('/reservasi/{reservasi}/berhasil', [PatientReservationController::class, 'success'])
             ->whereNumber('reservasi')
@@ -85,7 +88,12 @@ Route::middleware(['auth', 'role:pasien'])
             ->name('pembayaran.show');
         Route::post('/pembayaran/{pembayaran}/bukti', [PatientPaymentController::class, 'upload'])
             ->whereNumber('pembayaran')
+            ->middleware('throttle:10,1')
             ->name('pembayaran.upload');
+        Route::post('/pembayaran/{pembayaran}/midtrans/token', [PatientPaymentController::class, 'midtransToken'])
+            ->whereNumber('pembayaran')
+            ->middleware('throttle:20,1')
+            ->name('pembayaran.midtrans.token');
         Route::get('/pembayaran/{pembayaran}/bukti', [PatientPaymentController::class, 'bukti'])
             ->whereNumber('pembayaran')
             ->name('pembayaran.bukti');

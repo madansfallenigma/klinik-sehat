@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Pembayaran;
 use App\Models\Reservasi;
 use App\Notifications\ConsultationCompleted;
+use App\Services\AuditService;
 use App\Services\NotificationService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
@@ -22,7 +23,7 @@ class ConsultationController extends Controller
         abort_unless($dokter !== null, 403, 'Profil dokter tidak ditemukan.');
 
         $tanggal = $request->query('tanggal');
-        $status = (string) $request->query('status', Reservasi::STATUS_BERHASIL);
+        $status = (string) $request->query('status', Reservasi::STATUS_BERHASIL->value);
         $konsultasi = (string) $request->query('konsultasi', '');
 
         $reservasi = $dokter->reservasi()
@@ -74,6 +75,14 @@ class ConsultationController extends Controller
         $notificationService->send(
             $reservasi->pasien?->user,
             new ConsultationCompleted($reservasi)
+        );
+
+        app(AuditService::class)->log(
+            'consultation.completed',
+            'Dokter menandai konsultasi selesai untuk reservasi '.$reservasi->no_reservasi.'.',
+            $reservasi,
+            ['status_konsultasi' => Reservasi::KONSULTASI_MENUNGGU->value],
+            ['status_konsultasi' => Reservasi::KONSULTASI_SELESAI->value],
         );
 
         return back()->with('success', 'Konsultasi berhasil ditandai selesai.');

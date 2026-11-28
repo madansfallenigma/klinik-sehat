@@ -49,7 +49,7 @@
                                             <small class="text-muted">Dibuat {{ $item->created_at?->locale('id')->translatedFormat('d M Y') ?? '-' }}</small>
                                         </td>
                                         <td>{{ $item->reservasi?->dokter?->nama_dokter ?? '-' }}</td>
-                                        <td>{{ $item->metode_pembayaran }}</td>
+                                        <td>{{ $item->metode_pembayaran->value }}</td>
                                         <td>{{ $item->nominal_format }}</td>
                                         <td><span class="badge text-bg-{{ $item->status_badge }}">{{ $item->status_label }}</span></td>
                                         <td class="text-end">

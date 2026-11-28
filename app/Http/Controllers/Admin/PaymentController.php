@@ -8,6 +8,7 @@ use App\Models\Pembayaran;
 use App\Models\Reservasi;
 use App\Notifications\PaymentRejected;
 use App\Notifications\PaymentVerified;
+use App\Services\AuditService;
 use App\Services\NotificationService;
 use App\Services\PaymentProofService;
 use App\Services\ReservationService;
@@ -107,6 +108,14 @@ class PaymentController extends Controller
                 $pembayaran->reservasi?->pasien?->user,
                 new PaymentVerified($pembayaran)
             );
+
+            app(AuditService::class)->log(
+                'payment.verified',
+                'Admin memverifikasi pembayaran '.$pembayaran->id_pembayaran.'.',
+                $pembayaran,
+                ['status_pembayaran' => Pembayaran::STATUS_MENUNGGU->value],
+                ['status_pembayaran' => Pembayaran::STATUS_TERVERIFIKASI->value],
+            );
         }
 
         return match ($hasil) {
@@ -149,6 +158,14 @@ class PaymentController extends Controller
             $notificationService->send(
                 $pembayaran->reservasi?->pasien?->user,
                 new PaymentRejected($pembayaran)
+            );
+
+            app(AuditService::class)->log(
+                'payment.rejected',
+                'Admin menolak pembayaran '.$pembayaran->id_pembayaran.'.',
+                $pembayaran,
+                ['status_pembayaran' => Pembayaran::STATUS_MENUNGGU->value],
+                ['status_pembayaran' => Pembayaran::STATUS_DITOLAK->value, 'alasan_penolakan' => $pembayaran->alasan_penolakan],
             );
         }
 

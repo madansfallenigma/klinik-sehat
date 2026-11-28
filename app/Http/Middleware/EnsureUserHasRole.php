@@ -16,8 +16,10 @@ class EnsureUserHasRole
     public function handle(Request $request, Closure $next, string ...$roles): Response
     {
         $user = $request->user();
+        $hakAkses = $user?->hak_akses;
+        $hakAkses = $hakAkses instanceof \BackedEnum ? $hakAkses->value : $hakAkses;
 
-        if (! $user || ! in_array($user->hak_akses, $roles, true)) {
+        if (! $user || ! in_array($hakAkses, $roles, true)) {
             abort(403, 'Anda tidak memiliki hak akses untuk membuka halaman ini.');
         }
 

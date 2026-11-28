@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Services\AuditService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -18,7 +19,7 @@ class LoginController extends Controller
         return view('auth.login');
     }
 
-    public function store(Request $request): RedirectResponse
+    public function store(Request $request, AuditService $audit): RedirectResponse
     {
         $credentials = $request->validate([
             'email' => ['required', 'string', 'email'],
@@ -47,17 +48,25 @@ class LoginController extends Controller
         RateLimiter::clear($throttleKey);
         $request->session()->regenerate();
 
+        $audit->log('auth.login', 'Pengguna masuk ke sistem.', $request->user());
+
         return redirect()
             ->intended(route($request->user()->dashboardRouteName()))
             ->with('success', 'Selamat datang kembali, '.$request->user()->nama.'.');
     }
 
-    public function destroy(Request $request): RedirectResponse
+    public function destroy(Request $request, AuditService $audit): RedirectResponse
     {
+        $user = $request->user();
+
         Auth::logout();
 
         $request->session()->invalidate();
         $request->session()->regenerateToken();
+
+        if ($user) {
+            $audit->log('auth.logout', 'Pengguna keluar dari sistem.', $user);
+        }
 
         return redirect()
             ->route('home')

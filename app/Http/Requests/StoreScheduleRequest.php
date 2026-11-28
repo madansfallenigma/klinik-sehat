@@ -32,7 +32,7 @@ class StoreScheduleRequest extends FormRequest
             'jam_mulai' => ['required', 'date_format:H:i'],
             'jam_selesai' => ['required', 'date_format:H:i', 'after:jam_mulai'],
             'kuota_antrean' => ['required', 'integer', 'min:1', 'max:500'],
-            'status' => ['required', 'in:'.JadwalPraktik::STATUS_AKTIF.','.JadwalPraktik::STATUS_TIDAK_AKTIF],
+            'status' => ['required', 'in:'.JadwalPraktik::STATUS_AKTIF->value.','.JadwalPraktik::STATUS_TIDAK_AKTIF->value],
         ];
     }
 }
