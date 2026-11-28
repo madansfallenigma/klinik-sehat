@@ -39,9 +39,39 @@ class MidtransService
 
         $pembayaran->loadMissing(['reservasi.pasien.user', 'reservasi.dokter']);
 
+        if ($pembayaran->snap_token && $pembayaran->status_pembayaran === PaymentStatus::Pending) {
+            return $pembayaran->snap_token;
+        }
+
         $orderId = $pembayaran->gateway_order_id ?: $this->generateOrderId($pembayaran);
 
-        $params = [
+        try {
+            $snapToken = Snap::getSnapToken($this->snapParams($pembayaran, $orderId));
+        } catch (\Throwable $e) {
+            if (str_contains(strtolower($e->getMessage()), 'order_id')) {
+                $orderId = $this->generateOrderId($pembayaran);
+                $snapToken = Snap::getSnapToken($this->snapParams($pembayaran, $orderId));
+            } else {
+                throw $e;
+            }
+        }
+
+        $pembayaran->update([
+            'payment_gateway' => 'midtrans',
+            'gateway_order_id' => $orderId,
+            'snap_token' => $snapToken,
+            'metode_pembayaran' => PaymentMethod::Midtrans,
+        ]);
+
+        return $snapToken;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function snapParams(Pembayaran $pembayaran, string $orderId): array
+    {
+        return [
             'transaction_details' => [
                 'order_id' => $orderId,
                 'gross_amount' => (int) round((float) $pembayaran->nominal),
@@ -58,17 +88,6 @@ class MidtransService
                 'name' => Str::limit('Konsultasi '.($pembayaran->reservasi?->dokter?->nama_dokter ?? 'Dokter'), 50, ''),
             ]],
         ];
-
-        $snapToken = Snap::getSnapToken($params);
-
-        $pembayaran->update([
-            'payment_gateway' => 'midtrans',
-            'gateway_order_id' => $orderId,
-            'snap_token' => $snapToken,
-            'metode_pembayaran' => PaymentMethod::Midtrans,
-        ]);
-
-        return $snapToken;
     }
 
     /**
