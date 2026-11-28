@@ -5,9 +5,12 @@ namespace App\Services;
 use App\Models\Dokter;
 use App\Models\JadwalPraktik;
 use App\Models\Pasien;
+use App\Models\Pembayaran;
 use App\Models\Reservasi;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\QueryException;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use RuntimeException;
@@ -166,6 +169,60 @@ class ReservationService
         }
 
         throw new RuntimeException('Nomor reservasi atau antrean gagal diterbitkan karena bentrok data.');
+    }
+
+    /**
+     * Batalkan reservasi yang pembayarannya belum diselesaikan melewati batas waktu.
+     *
+     * @return Collection<int, Reservasi>
+     */
+    public function expireUnpaidReservations(int $hours): Collection
+    {
+        $batas = now()->subHours(max(1, $hours));
+
+        $kandidat = Reservasi::query()
+            ->berhasil()
+            ->where('status_verifikasi', Reservasi::VERIFIKASI_BELUM)
+            ->where(function (Builder $query) use ($batas): void {
+                $query->where(function (Builder $query) use ($batas): void {
+                    $query->where('tanggal_reservasi', '<=', $batas)
+                        ->where(function (Builder $query): void {
+                            $query->whereDoesntHave('pembayaran')
+                                ->orWhereHas('pembayaran', fn (Builder $pembayaran) => $pembayaran
+                                    ->where('status_pembayaran', Pembayaran::STATUS_PENDING));
+                        });
+                })->orWhereHas('pembayaran', function (Builder $pembayaran) use ($batas): void {
+                    $pembayaran->where('status_pembayaran', Pembayaran::STATUS_DITOLAK)
+                        ->where('waktu_verifikasi', '<=', $batas);
+                });
+            })
+            ->with(['pasien.user', 'dokter', 'jadwal'])
+            ->get();
+
+        $dibatalkan = collect();
+
+        foreach ($kandidat as $reservasi) {
+            $hasil = DB::transaction(function () use ($reservasi): ?Reservasi {
+                $terkunci = Reservasi::query()->lockForUpdate()->find($reservasi->id_reservasi);
+
+                if (! $terkunci || $terkunci->status_reservasi !== Reservasi::STATUS_BERHASIL) {
+                    return null;
+                }
+
+                $terkunci->update(['status_reservasi' => Reservasi::STATUS_DIBATALKAN]);
+                $terkunci->setRelation('pasien', $reservasi->pasien);
+                $terkunci->setRelation('dokter', $reservasi->dokter);
+                $terkunci->setRelation('jadwal', $reservasi->jadwal);
+
+                return $terkunci;
+            });
+
+            if ($hasil) {
+                $dibatalkan->push($hasil);
+            }
+        }
+
+        return $dibatalkan;
     }
 
     public function isUniqueViolation(QueryException $exception): bool

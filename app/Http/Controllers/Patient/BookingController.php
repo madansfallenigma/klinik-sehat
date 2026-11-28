@@ -7,6 +7,8 @@ use App\Http\Requests\PreviewReservationRequest;
 use App\Http\Requests\StoreReservationRequest;
 use App\Models\Dokter;
 use App\Models\JadwalPraktik;
+use App\Notifications\ReservationCreated;
+use App\Services\NotificationService;
 use App\Services\ReservationService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\QueryException;
@@ -62,8 +64,11 @@ class BookingController extends Controller
         return view('pasien.booking.preview', compact('pasien', 'dokter', 'jadwal', 'keluhan'));
     }
 
-    public function store(StoreReservationRequest $request, ReservationService $reservationService): RedirectResponse
-    {
+    public function store(
+        StoreReservationRequest $request,
+        ReservationService $reservationService,
+        NotificationService $notificationService
+    ): RedirectResponse {
         $pasien = $request->user()->pasien()->first();
 
         abort_unless($pasien, 403, 'Profil pasien tidak ditemukan.');
@@ -90,6 +95,8 @@ class BookingController extends Controller
                 ->with('error', $exception->getMessage())
                 ->withInput();
         }
+
+        $notificationService->send($request->user(), new ReservationCreated($reservasi));
 
         return redirect()
             ->route('pasien.reservasi.berhasil', $reservasi)

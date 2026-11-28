@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Dokter;
 use App\Models\Reservasi;
+use App\Notifications\ReservationCancelled;
+use App\Services\NotificationService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
@@ -71,13 +73,19 @@ class ReservationController extends Controller
         return back()->with('success', 'Reservasi berhasil diverifikasi.');
     }
 
-    public function cancel(Reservasi $reservasi): RedirectResponse
+    public function cancel(Reservasi $reservasi, NotificationService $notificationService): RedirectResponse
     {
         if ($reservasi->status_reservasi === Reservasi::STATUS_DIBATALKAN) {
             return back()->with('info', 'Reservasi ini sudah dibatalkan.');
         }
 
         $reservasi->update(['status_reservasi' => Reservasi::STATUS_DIBATALKAN]);
+        $reservasi->loadMissing('pasien.user');
+
+        $notificationService->send(
+            $reservasi->pasien?->user,
+            new ReservationCancelled($reservasi, 'Reservasi dibatalkan oleh admin klinik.')
+        );
 
         return back()->with('success', 'Reservasi berhasil dibatalkan.');
     }

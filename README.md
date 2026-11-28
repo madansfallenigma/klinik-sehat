@@ -7,6 +7,7 @@ Aplikasi web reservasi dan pembayaran layanan klinik. Pasien dapat melihat katal
 ### Publik
 - Beranda klinik dan katalog dokter (filter spesialisasi, detail dokter, jadwal praktik).
 - Registrasi akun pasien dan login dengan pembatasan percobaan login (rate limit).
+- Lupa password: kirim tautan reset ke email dan buat password baru.
 
 ### Pasien
 - Dashboard ringkasan reservasi dan jadwal berikutnya.
@@ -14,6 +15,7 @@ Aplikasi web reservasi dan pembayaran layanan klinik. Pasien dapat melihat katal
 - Tiket reservasi dengan nomor reservasi dan nomor antrean.
 - Riwayat reservasi beserta status verifikasi.
 - Pembayaran via QRIS atau transfer bank, upload bukti pembayaran, dan unggah ulang jika ditolak.
+- Notifikasi email saat reservasi dibuat, pembayaran diverifikasi/ditolak, dan reservasi dibatalkan.
 - Edit profil dan ganti password.
 
 ### Admin
@@ -22,6 +24,7 @@ Aplikasi web reservasi dan pembayaran layanan klinik. Pasien dapat melihat katal
 - CRUD jadwal praktik dengan validasi bentrok jadwal dan batas kuota.
 - Data reservasi: pencarian, filter, detail, verifikasi, dan pembatalan.
 - Data pembayaran: filter status/metode, lihat bukti, verifikasi, atau tolak dengan alasan.
+- Pembatalan otomatis reservasi yang belum dibayar melewati batas waktu (scheduler).
 
 ### Dokter
 - Dashboard pasien hari ini, jadwal mendatang, dan ringkasan.
@@ -32,6 +35,7 @@ Aplikasi web reservasi dan pembayaran layanan klinik. Pasien dapat melihat katal
 - PHP 8.3 + Laravel 13
 - Blade + Bootstrap 5 (aset prebuilt di `public/vendor`, tanpa build step)
 - SQLite (default) atau MySQL/PostgreSQL
+- Laravel Scheduler untuk pembatalan otomatis reservasi belum dibayar
 - PHPUnit untuk pengujian
 
 ## Kebutuhan
@@ -56,6 +60,14 @@ php artisan migrate --seed
 php artisan storage:link       # agar foto dokter dapat ditampilkan
 php artisan serve
 ```
+
+Jalankan scheduler di terminal terpisah agar reservasi yang belum dibayar otomatis dibatalkan:
+
+```bash
+php artisan schedule:work
+```
+
+Di production, tambahkan cron `* * * * * php /path/to/artisan schedule:run`.
 
 Atau gunakan script bawaan:
 
@@ -89,9 +101,26 @@ PAYMENT_QRIS_MERCHANT_NAME="Klinik Sehat"
 PAYMENT_BANK_NAME=
 PAYMENT_BANK_ACCOUNT_NUMBER=
 PAYMENT_BANK_ACCOUNT_NAME=
+PAYMENT_EXPIRY_HOURS=24
 ```
 
 Jika `PAYMENT_QRIS_IMAGE` kosong, aplikasi memakai gambar placeholder di `public/assets/img/qris-placeholder.svg`. Pembayaran masih bersifat manual: pasien mengunggah bukti, lalu admin memverifikasi.
+
+`PAYMENT_EXPIRY_HOURS` menentukan batas waktu (jam) sebelum reservasi yang belum dibayar dibatalkan otomatis oleh command `reservations:expire-unpaid`. Reservasi dengan bukti pembayaran yang sudah diunggah tidak ikut dibatalkan.
+
+## Konfigurasi Email
+
+Notifikasi dan tautan reset password dikirim melalui mailer Laravel. Secara default `.env.example` memakai `MAIL_MAILER=log`, sehingga email ditulis ke `storage/logs/laravel.log`. Untuk pengiriman nyata, atur SMTP:
+
+```env
+MAIL_MAILER=smtp
+MAIL_HOST=smtp.example.com
+MAIL_PORT=587
+MAIL_USERNAME=
+MAIL_PASSWORD=
+MAIL_ENCRYPTION=tls
+MAIL_FROM_ADDRESS="no-reply@kliniksehat.test"
+```
 
 ## Pengujian
 
@@ -105,12 +134,14 @@ Test menggunakan SQLite in-memory (lihat `phpunit.xml`), sehingga tidak mengubah
 
 ```
 app/
+├── Console/Commands/   # Command reservasi:expire-unpaid
 ├── Http/Controllers/   # Admin, Dokter, Pasien, Auth, publik
 ├── Http/Requests/      # Validasi form
 ├── Http/Middleware/    # Middleware role
 ├── Models/             # User, Pasien, Dokter, JadwalPraktik, Reservasi, Pembayaran
+├── Notifications/      # Notifikasi email reservasi & pembayaran
 ├── Policies/           # Otorisasi reservasi & pembayaran
-└── Services/           # ReservationService, PaymentProofService
+└── Services/           # ReservationService, PaymentProofService, NotificationService
 
 database/
 ├── migrations/
@@ -127,3 +158,5 @@ resources/views/
 - Zona waktu default `Asia/Jakarta` dan locale `id` sudah diatur di `.env.example`.
 - `public/storage` tidak ikut ke repository; jalankan `php artisan storage:link` setelah clone agar foto dokter tampil.
 - File `database/database.sqlite` diabaikan Git, jadi jalankan migrasi dan seeder pada environment baru.
+- Command `php artisan reservations:expire-unpaid` dapat dijalankan manual; opsi `--hours=12` menimpa batas waktu dari konfigurasi.
+- Notifikasi dikirim secara sinkron (bukan queue) agar langsung berjalan tanpa worker tambahan.

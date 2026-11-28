@@ -36,7 +36,7 @@
                 <input class="form-check-input" type="checkbox" name="remember" id="remember" value="1" @checked(old('remember'))>
                 <label class="form-check-label small" for="remember">Ingat saya</label>
             </div>
-            <span class="small text-muted">Akun pasien, dokter, dan admin</span>
+            <a href="{{ route('password.request') }}" class="small text-decoration-none">Lupa password?</a>
         </div>
 
         <button type="submit" class="btn btn-clinic w-100">

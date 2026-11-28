@@ -6,6 +6,9 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\RejectPembayaranRequest;
 use App\Models\Pembayaran;
 use App\Models\Reservasi;
+use App\Notifications\PaymentRejected;
+use App\Notifications\PaymentVerified;
+use App\Services\NotificationService;
 use App\Services\PaymentProofService;
 use App\Services\ReservationService;
 use Illuminate\Contracts\View\View;
@@ -57,8 +60,11 @@ class PaymentController extends Controller
         return $proofService->response($pembayaran);
     }
 
-    public function verify(Pembayaran $pembayaran, ReservationService $reservationService): RedirectResponse
-    {
+    public function verify(
+        Pembayaran $pembayaran,
+        ReservationService $reservationService,
+        NotificationService $notificationService
+    ): RedirectResponse {
         Gate::authorize('review', $pembayaran);
 
         $hasil = DB::transaction(function () use ($pembayaran, $reservationService): string {
@@ -94,6 +100,15 @@ class PaymentController extends Controller
 
         $pembayaran->refresh();
 
+        if ($hasil === 'berhasil') {
+            $pembayaran->loadMissing('reservasi.pasien.user');
+
+            $notificationService->send(
+                $pembayaran->reservasi?->pasien?->user,
+                new PaymentVerified($pembayaran)
+            );
+        }
+
         return match ($hasil) {
             'berhasil' => back()->with('success', 'Pembayaran diverifikasi. Reservasi pasien telah dikonfirmasi.'),
             'sudah' => back()->with('info', 'Pembayaran ini sudah terverifikasi.'),
@@ -102,8 +117,11 @@ class PaymentController extends Controller
         };
     }
 
-    public function reject(RejectPembayaranRequest $request, Pembayaran $pembayaran): RedirectResponse
-    {
+    public function reject(
+        RejectPembayaranRequest $request,
+        Pembayaran $pembayaran,
+        NotificationService $notificationService
+    ): RedirectResponse {
         Gate::authorize('review', $pembayaran);
 
         $hasil = DB::transaction(function () use ($request, $pembayaran): string {
@@ -124,6 +142,15 @@ class PaymentController extends Controller
         });
 
         $pembayaran->refresh();
+
+        if ($hasil === 'berhasil') {
+            $pembayaran->loadMissing('reservasi.pasien.user');
+
+            $notificationService->send(
+                $pembayaran->reservasi?->pasien?->user,
+                new PaymentRejected($pembayaran)
+            );
+        }
 
         return $hasil === 'berhasil'
             ? back()->with('success', 'Pembayaran ditolak. Pasien dapat mengunggah ulang bukti pembayaran.')

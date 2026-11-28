@@ -11,4 +11,6 @@ return [
         'account_name' => env('PAYMENT_BANK_ACCOUNT_NAME'),
     ],
     'placeholder_image' => 'assets/img/qris-placeholder.svg',
+
+    'expiry_hours' => (int) env('PAYMENT_EXPIRY_HOURS', 24),
 ];
