@@ -43,6 +43,10 @@ class MidtransService
             throw new RuntimeException('Pembayaran sudah terverifikasi.');
         }
 
+        if ($pembayaran->status_pembayaran === PaymentStatus::Ditolak) {
+            throw new RuntimeException('Pembayaran ditolak. Silakan buat reservasi baru.');
+        }
+
         if ($pembayaran->snap_token && $pembayaran->status_pembayaran === PaymentStatus::Pending) {
             return $pembayaran->snap_token;
         }

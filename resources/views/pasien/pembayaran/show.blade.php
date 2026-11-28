@@ -66,7 +66,7 @@
                         </ul>
                     </div>
 
-                    @if ($pembayaran->status_pembayaran !== \App\Models\Pembayaran::STATUS_TERVERIFIKASI)
+                    @if (! in_array($pembayaran->status_pembayaran, [\App\Models\Pembayaran::STATUS_TERVERIFIKASI, \App\Models\Pembayaran::STATUS_DITOLAK], true))
                         @if ($midtransEnabled)
                             <div class="content-card">
                                 <h2>Bayar Otomatis dengan Midtrans</h2>

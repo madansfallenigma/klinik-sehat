@@ -90,6 +90,8 @@ class PaymentController extends Controller
             $terkunci = Pembayaran::query()->lockForUpdate()->findOrFail($pembayaran->id_pembayaran);
 
             abort_unless(Gate::allows('update', $terkunci), 403, 'Bukti pembayaran ini tidak dapat diubah.');
+            abort_if($terkunci->status_pembayaran === Pembayaran::STATUS_TERVERIFIKASI, 422, 'Pembayaran ini sudah terverifikasi.');
+            abort_if($terkunci->status_pembayaran === Pembayaran::STATUS_DITOLAK, 422, 'Pembayaran ditolak. Silakan buat reservasi baru.');
 
             $ekstensi = strtolower((string) $berkas->getClientOriginalExtension());
             $ekstensi = in_array($ekstensi, ['jpg', 'jpeg', 'png'], true)
@@ -141,6 +143,12 @@ class PaymentController extends Controller
             $pembayaran->status_pembayaran === Pembayaran::STATUS_TERVERIFIKASI,
             422,
             'Pembayaran ini sudah terverifikasi.'
+        );
+
+        abort_if(
+            $pembayaran->status_pembayaran === Pembayaran::STATUS_DITOLAK,
+            422,
+            'Pembayaran ditolak. Silakan buat reservasi baru.'
         );
 
         $snapToken = $midtrans->createSnapToken($pembayaran);
