@@ -66,49 +66,6 @@
                         </ul>
                     </div>
 
-                    <div class="content-card">
-                        <h2>Metode Pembayaran</h2>
-                        <p class="text-muted small">Pilih salah satu metode pembayaran berikut, lalu unggah bukti transaksi.</p>
-
-                        <div class="row g-3 mt-1">
-                            <div class="col-md-6">
-                                <div class="form-check">
-                                    <input class="form-check-input" type="radio" name="metode_pembayaran_display" id="tampil-qris" checked disabled>
-                                    <label class="form-check-label fw-semibold" for="tampil-qris"><i class="bi bi-qr-code me-1"></i> QRIS</label>
-                                </div>
-                                <div class="text-center mt-2">
-                                    <img src="{{ $qrisUrl }}" alt="QRIS Klinik Sehat" class="img-fluid rounded border" style="max-height: 220px;">
-                                </div>
-                                <ul class="summary-list mt-3">
-                                    <li><span>Merchant</span><strong>{{ $qris['merchant_name'] ?: '-' }}</strong></li>
-                                    <li><span>Nominal</span><strong>{{ $pembayaran->nominal_format }}</strong></li>
-                                </ul>
-                                @unless ($qris['image'])
-                                    <div class="alert alert-warning small mb-0">
-                                        <i class="bi bi-exclamation-triangle me-1"></i> QRIS klinik belum dikonfigurasi. Hubungi admin klinik untuk informasi pembayaran.
-                                    </div>
-                                @endunless
-                            </div>
-                            <div class="col-md-6">
-                                <div class="form-check">
-                                    <input class="form-check-input" type="radio" name="metode_pembayaran_display" id="tampil-transfer" disabled>
-                                    <label class="form-check-label fw-semibold" for="tampil-transfer"><i class="bi bi-bank me-1"></i> Transfer Bank</label>
-                                </div>
-                                <ul class="summary-list mt-3">
-                                    <li><span>Nama bank</span><strong>{{ $bank['name'] ?: 'Belum dikonfigurasi' }}</strong></li>
-                                    <li><span>Nomor rekening</span><strong>{{ $bank['account_number'] ?: 'Belum dikonfigurasi' }}</strong></li>
-                                    <li><span>Nama pemilik rekening</span><strong>{{ $bank['account_name'] ?: 'Belum dikonfigurasi' }}</strong></li>
-                                    <li><span>Nominal</span><strong>{{ $pembayaran->nominal_format }}</strong></li>
-                                </ul>
-                                @unless ($bank['name'] && $bank['account_number'] && $bank['account_name'])
-                                    <div class="alert alert-warning small mb-0">
-                                        <i class="bi bi-exclamation-triangle me-1"></i> Data rekening klinik belum dikonfigurasi. Hubungi admin klinik untuk informasi pembayaran.
-                                    </div>
-                                @endunless
-                            </div>
-                        </div>
-                    </div>
-
                     @if ($pembayaran->status_pembayaran !== \App\Models\Pembayaran::STATUS_TERVERIFIKASI)
                         @if ($midtransEnabled)
                             <div class="content-card">
