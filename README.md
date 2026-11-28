@@ -160,3 +160,4 @@ resources/views/
 - File `database/database.sqlite` diabaikan Git, jadi jalankan migrasi dan seeder pada environment baru.
 - Command `php artisan reservations:expire-unpaid` dapat dijalankan manual; opsi `--hours=12` menimpa batas waktu dari konfigurasi.
 - Notifikasi dikirim secara sinkron (bukan queue) agar langsung berjalan tanpa worker tambahan.
+- Tidak ada Vite/Tailwind atau build step frontend; Bootstrap dan tema sudah tersedia di `public/`.

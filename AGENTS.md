@@ -9,7 +9,7 @@ This application is a Laravel application running on PHP 8.3. Always use the API
 
 Before relying on a package's API, confirm its installed version:
 - PHP packages: run `composer show --direct` to list direct dependencies with versions, or `composer show <vendor/package>` for a single package.
-- JS packages: check `package.json` for the installed versions.
+- JS packages: this project has no JavaScript build step or `package.json`.
 
 ## Skills Activation
 
@@ -30,9 +30,9 @@ This project has domain-specific skills available in `**/skills/**`. You MUST ac
 - Stick to existing directory structure; don't create new base folders without approval.
 - Do not change the application's dependencies without approval.
 
-## Frontend Bundling
+## Frontend Assets
 
-- If a frontend change doesn't show in the UI or you get a "Unable to locate file in Vite manifest" error, run `npm run build` or ask the user to run `npm run dev` or `composer run dev`.
+- This project uses prebuilt Bootstrap 5 and Bootstrap Icons from `public/vendor`, plus custom CSS in `public/assets/css/theme.css`. There is no Vite or Tailwind build step; edit those files directly and reference them with `asset()`.
 
 ## Documentation Files
 
