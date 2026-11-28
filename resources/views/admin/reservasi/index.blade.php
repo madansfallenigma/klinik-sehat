@@ -90,6 +90,7 @@
                                 <td>
                                     {{ $item->tanggal_konsultasi_singkat }}
                                     <div class="text-muted small">{{ $item->jam_konsultasi }}</div>
+                                    <span class="badge text-bg-{{ $item->status_konsultasi_badge }}">{{ $item->status_konsultasi }}</span>
                                 </td>
                                 <td><strong>{{ $item->no_antrean_format }}</strong></td>
                                 <td><span class="badge text-bg-{{ $item->status_badge }}">{{ $item->status_reservasi }}</span></td>

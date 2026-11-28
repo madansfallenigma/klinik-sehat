@@ -45,16 +45,25 @@ class Dokter extends Model
         ];
     }
 
+    /**
+     * @return BelongsTo<User, $this>
+     */
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class, 'id_pengguna');
     }
 
+    /**
+     * @return HasMany<JadwalPraktik, $this>
+     */
     public function jadwalPraktik(): HasMany
     {
         return $this->hasMany(JadwalPraktik::class, 'id_dokter', 'id_dokter');
     }
 
+    /**
+     * @return HasMany<Reservasi, $this>
+     */
     public function reservasi(): HasMany
     {
         return $this->hasMany(Reservasi::class, 'id_dokter', 'id_dokter');

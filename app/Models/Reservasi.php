@@ -21,6 +21,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
     'no_antrean',
     'status_reservasi',
     'status_verifikasi',
+    'status_konsultasi',
 ])]
 class Reservasi extends Model
 {
@@ -35,6 +36,10 @@ class Reservasi extends Model
 
     public const VERIFIKASI_SUDAH = 'Terverifikasi';
 
+    public const KONSULTASI_MENUNGGU = 'Menunggu';
+
+    public const KONSULTASI_SELESAI = 'Selesai';
+
     protected $table = 'reservasi';
 
     protected $primaryKey = 'id_reservasi';
@@ -47,21 +52,33 @@ class Reservasi extends Model
         ];
     }
 
+    /**
+     * @return BelongsTo<Pasien, $this>
+     */
     public function pasien(): BelongsTo
     {
         return $this->belongsTo(Pasien::class, 'id_pasien', 'id_pasien');
     }
 
+    /**
+     * @return BelongsTo<Dokter, $this>
+     */
     public function dokter(): BelongsTo
     {
         return $this->belongsTo(Dokter::class, 'id_dokter', 'id_dokter');
     }
 
+    /**
+     * @return BelongsTo<JadwalPraktik, $this>
+     */
     public function jadwal(): BelongsTo
     {
         return $this->belongsTo(JadwalPraktik::class, 'id_jadwal', 'id_jadwal');
     }
 
+    /**
+     * @return HasOne<Pembayaran, $this>
+     */
     public function pembayaran(): HasOne
     {
         return $this->hasOne(Pembayaran::class, 'id_reservasi', 'id_reservasi');
@@ -116,5 +133,30 @@ class Reservasi extends Model
         return $this->tanggal_konsultasi
             && $this->tanggal_konsultasi->greaterThanOrEqualTo(today())
             && $this->status_reservasi === self::STATUS_BERHASIL;
+    }
+
+    public function getStatusKonsultasiBadgeAttribute(): string
+    {
+        return $this->status_konsultasi === self::KONSULTASI_SELESAI ? 'success' : 'secondary';
+    }
+
+    public function getIsKonsultasiSelesaiAttribute(): bool
+    {
+        return $this->status_konsultasi === self::KONSULTASI_SELESAI;
+    }
+
+    public function getBisaDiubahPasienAttribute(): bool
+    {
+        if ($this->status_reservasi !== self::STATUS_BERHASIL || $this->jadwal?->is_lewat) {
+            return false;
+        }
+
+        return $this->pembayaran?->status_pembayaran !== Pembayaran::STATUS_TERVERIFIKASI;
+    }
+
+    public function getBisaDireschedulePasienAttribute(): bool
+    {
+        return $this->bisa_diubah_pasien
+            && in_array($this->pembayaran?->status_pembayaran, [null, Pembayaran::STATUS_PENDING], true);
     }
 }

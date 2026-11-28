@@ -32,16 +32,25 @@ class JadwalPraktik extends Model
         ];
     }
 
+    /**
+     * @return BelongsTo<Dokter, $this>
+     */
     public function dokter(): BelongsTo
     {
         return $this->belongsTo(Dokter::class, 'id_dokter', 'id_dokter');
     }
 
+    /**
+     * @return HasMany<Reservasi, $this>
+     */
     public function reservasi(): HasMany
     {
         return $this->hasMany(Reservasi::class, 'id_jadwal', 'id_jadwal');
     }
 
+    /**
+     * @return HasMany<Reservasi, $this>
+     */
     public function reservasiBerhasil(): HasMany
     {
         return $this->hasMany(Reservasi::class, 'id_jadwal', 'id_jadwal')

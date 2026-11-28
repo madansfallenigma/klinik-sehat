@@ -31,6 +31,7 @@ class ReservasiFactory extends Factory
             'no_antrean' => fake()->numberBetween(100, 999),
             'status_reservasi' => Reservasi::STATUS_BERHASIL,
             'status_verifikasi' => Reservasi::VERIFIKASI_BELUM,
+            'status_konsultasi' => Reservasi::KONSULTASI_MENUNGGU,
         ];
     }
 

@@ -10,7 +10,7 @@ class PaymentProofService
 {
     public function response(Pembayaran $pembayaran): Response
     {
-        abort_unless($pembayaran->bukti_pembayaran, 404, 'Bukti pembayaran belum diunggah.');
+        abort_unless($pembayaran->bukti_pembayaran !== null, 404, 'Bukti pembayaran belum diunggah.');
 
         $disk = Storage::disk('local');
         $path = $pembayaran->bukti_pembayaran;

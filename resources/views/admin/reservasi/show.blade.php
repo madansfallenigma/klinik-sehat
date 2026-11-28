@@ -122,6 +122,10 @@
                         <small>Status verifikasi</small>
                         <strong>{{ $reservasi->status_verifikasi }}</strong>
                     </div>
+                    <div class="panel-detail-item">
+                        <small>Status konsultasi</small>
+                        <strong><span class="badge text-bg-{{ $reservasi->status_konsultasi_badge }}">{{ $reservasi->status_konsultasi }}</span></strong>
+                    </div>
                 </div>
             </div>
         </div>

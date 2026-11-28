@@ -13,7 +13,7 @@ class DashboardController extends Controller
     {
         $pasien = $request->user()->pasien()->with('user')->first();
 
-        abort_unless($pasien, 403, 'Profil pasien tidak ditemukan.');
+        abort_unless($pasien !== null, 403, 'Profil pasien tidak ditemukan.');
 
         $reservasiAktif = $pasien->reservasi()
             ->with(['dokter', 'jadwal'])

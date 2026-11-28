@@ -40,6 +40,7 @@
                                     <th>Antrean</th>
                                     <th>Status</th>
                                     <th>Verifikasi</th>
+                                    <th>Konsultasi</th>
                                     <th>Pembayaran</th>
                                     <th class="text-end">Aksi</th>
                                 </tr>
@@ -62,6 +63,7 @@
                                         <td><span class="fw-bold">{{ $item->no_antrean_format }}</span></td>
                                         <td><span class="badge text-bg-{{ $item->status_badge }}">{{ $item->status_reservasi }}</span></td>
                                         <td><span class="badge text-bg-{{ $item->verifikasi_badge }}">{{ $item->status_verifikasi }}</span></td>
+                                        <td><span class="badge text-bg-{{ $item->status_konsultasi_badge }}">{{ $item->status_konsultasi }}</span></td>
                                         <td>
                                             @if ($item->pembayaran)
                                                 <span class="badge text-bg-{{ $item->pembayaran->status_badge }}">{{ $item->pembayaran->status_label }}</span>

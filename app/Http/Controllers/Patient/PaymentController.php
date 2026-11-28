@@ -22,7 +22,7 @@ class PaymentController extends Controller
     {
         $pasien = $request->user()->pasien()->first();
 
-        abort_unless($pasien, 403, 'Profil pasien tidak ditemukan.');
+        abort_unless($pasien !== null, 403, 'Profil pasien tidak ditemukan.');
 
         $status = (string) $request->query('status', '');
 
@@ -122,7 +122,7 @@ class PaymentController extends Controller
 
     private function resolveQrisUrl(string $gambar, string $placeholder): string
     {
-        if ($gambar !== '' && str_starts_with($gambar, ['http://', 'https://'])) {
+        if ($gambar !== '' && Str::startsWith($gambar, ['http://', 'https://'])) {
             return $gambar;
         }
 

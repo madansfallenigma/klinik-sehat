@@ -23,4 +23,30 @@ class ReservasiPolicy
 
         return false;
     }
+
+    public function cancel(User $user, Reservasi $reservasi): bool
+    {
+        return $this->isOwnedByPatient($user, $reservasi)
+            && $reservasi->status_reservasi === Reservasi::STATUS_BERHASIL;
+    }
+
+    public function reschedule(User $user, Reservasi $reservasi): bool
+    {
+        return $this->isOwnedByPatient($user, $reservasi)
+            && $reservasi->status_reservasi === Reservasi::STATUS_BERHASIL;
+    }
+
+    public function complete(User $user, Reservasi $reservasi): bool
+    {
+        return $user->isDokter()
+            && $user->dokter?->id_dokter === $reservasi->id_dokter
+            && $reservasi->status_reservasi === Reservasi::STATUS_BERHASIL
+            && $reservasi->status_verifikasi === Reservasi::VERIFIKASI_SUDAH;
+    }
+
+    private function isOwnedByPatient(User $user, Reservasi $reservasi): bool
+    {
+        return $user->isPasien()
+            && $user->pasien?->id_pasien === $reservasi->id_pasien;
+    }
 }

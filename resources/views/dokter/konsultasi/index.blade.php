@@ -24,6 +24,14 @@
                 <option value="semua" @selected($status === 'semua' || $status === '')>Semua status</option>
             </select>
         </div>
+        <div>
+            <label for="konsultasi" class="form-label">Status konsultasi</label>
+            <select class="form-select" id="konsultasi" name="konsultasi">
+                <option value="" @selected($konsultasi === '' || $konsultasi === 'semua')>Semua</option>
+                <option value="Menunggu" @selected($konsultasi === 'Menunggu')>Menunggu</option>
+                <option value="Selesai" @selected($konsultasi === 'Selesai')>Selesai</option>
+            </select>
+        </div>
         <div class="d-flex gap-2">
             <button type="submit" class="panel-btn panel-btn-outline"><i class="bi bi-funnel"></i> Filter</button>
             <a href="{{ route('dokter.konsultasi.index') }}" class="panel-btn panel-btn-light">Reset</a>
@@ -44,6 +52,7 @@
                             <th>Keluhan</th>
                             <th>Status</th>
                             <th>Verifikasi</th>
+                            <th>Konsultasi</th>
                             <th>Pembayaran</th>
                             <th class="text-end">Aksi</th>
                         </tr>
@@ -63,6 +72,7 @@
                                 <td>{{ \Illuminate\Support\Str::limit($item->keluhan, 60) }}</td>
                                 <td><span class="badge text-bg-{{ $item->status_badge }}">{{ $item->status_reservasi }}</span></td>
                                 <td><span class="badge text-bg-{{ $item->verifikasi_badge }}">{{ $item->status_verifikasi }}</span></td>
+                                <td><span class="badge text-bg-{{ $item->status_konsultasi_badge }}">{{ $item->status_konsultasi }}</span></td>
                                 <td><span class="badge text-bg-{{ $item->pembayaran?->status_badge ?? 'secondary' }}">{{ $item->pembayaran?->status_label ?? '-' }}</span></td>
                                 <td class="text-end">
                                     <a href="{{ route('dokter.konsultasi.show', $item) }}" class="panel-btn panel-btn-outline panel-btn-sm">Detail</a>

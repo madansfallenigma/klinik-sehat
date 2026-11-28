@@ -36,11 +36,17 @@ class User extends Authenticatable
         ];
     }
 
+    /**
+     * @return HasOne<Pasien, $this>
+     */
     public function pasien(): HasOne
     {
         return $this->hasOne(Pasien::class, 'id_pengguna');
     }
 
+    /**
+     * @return HasOne<Dokter, $this>
+     */
     public function dokter(): HasOne
     {
         return $this->hasOne(Dokter::class, 'id_pengguna');

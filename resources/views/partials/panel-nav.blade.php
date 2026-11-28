@@ -18,6 +18,9 @@
         <a class="panel-nav-link {{ request()->routeIs('admin.pembayaran.*') ? 'active' : '' }}" href="{{ route('admin.pembayaran.index') }}">
             <i class="bi bi-credit-card"></i><span>Data Pembayaran</span>
         </a>
+        <a class="panel-nav-link {{ request()->routeIs('admin.laporan.*') ? 'active' : '' }}" href="{{ route('admin.laporan.index') }}">
+            <i class="bi bi-bar-chart-line"></i><span>Laporan</span>
+        </a>
     @endif
 
     @if ($user->isDokter())

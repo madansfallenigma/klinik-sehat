@@ -13,9 +13,10 @@ Aplikasi web reservasi dan pembayaran layanan klinik. Pasien dapat melihat katal
 - Dashboard ringkasan reservasi dan jadwal berikutnya.
 - Booking dokter: pilih jadwal, isi keluhan, lihat ringkasan, lalu simpan reservasi.
 - Tiket reservasi dengan nomor reservasi dan nomor antrean.
-- Riwayat reservasi beserta status verifikasi.
+- Riwayat reservasi beserta status verifikasi dan status konsultasi.
+- Batalkan reservasi atau ubah jadwal sendiri selama pembayaran belum terverifikasi.
 - Pembayaran via QRIS atau transfer bank, upload bukti pembayaran, dan unggah ulang jika ditolak.
-- Notifikasi email saat reservasi dibuat, pembayaran diverifikasi/ditolak, dan reservasi dibatalkan.
+- Notifikasi email saat reservasi dibuat, dijadwalkan ulang, pembayaran diverifikasi/ditolak, reservasi dibatalkan, dan konsultasi selesai.
 - Edit profil dan ganti password.
 
 ### Admin
@@ -24,11 +25,13 @@ Aplikasi web reservasi dan pembayaran layanan klinik. Pasien dapat melihat katal
 - CRUD jadwal praktik dengan validasi bentrok jadwal dan batas kuota.
 - Data reservasi: pencarian, filter, detail, verifikasi, dan pembatalan.
 - Data pembayaran: filter status/metode, lihat bukti, verifikasi, atau tolak dengan alasan.
+- Laporan reservasi: filter tanggal/dokter/status, ringkasan pendapatan terverifikasi, dan export CSV.
 - Pembatalan otomatis reservasi yang belum dibayar melewati batas waktu (scheduler).
 
 ### Dokter
 - Dashboard pasien hari ini, jadwal mendatang, dan ringkasan.
 - Daftar jadwal konsultasi (hanya reservasi dengan pembayaran terverifikasi) dan detail pasien.
+- Tandai konsultasi sebagai selesai setelah pasien dilayani.
 
 ## Teknologi
 
@@ -36,7 +39,8 @@ Aplikasi web reservasi dan pembayaran layanan klinik. Pasien dapat melihat katal
 - Blade + Bootstrap 5 (aset prebuilt di `public/vendor`, tanpa build step)
 - SQLite (default) atau MySQL/PostgreSQL
 - Laravel Scheduler untuk pembatalan otomatis reservasi belum dibayar
-- PHPUnit untuk pengujian
+- PHPUnit untuk pengujian, Larastan untuk static analysis, Laravel Pint untuk format kode
+- GitHub Actions untuk menjalankan Pint, PHPStan, dan test suite
 
 ## Kebutuhan
 
@@ -122,13 +126,15 @@ MAIL_ENCRYPTION=tls
 MAIL_FROM_ADDRESS="no-reply@kliniksehat.test"
 ```
 
-## Pengujian
+## Pengujian dan Kualitas Kode
 
 ```bash
-php artisan test
+php artisan test              # test suite
+vendor/bin/pint --test        # cek format kode
+vendor/bin/phpstan analyse    # static analysis (Larastan level 5)
 ```
 
-Test menggunakan SQLite in-memory (lihat `phpunit.xml`), sehingga tidak mengubah database lokal.
+Test menggunakan SQLite in-memory (lihat `phpunit.xml`), sehingga tidak mengubah database lokal. Workflow CI di `.github/workflows/tests.yml` menjalankan ketiga pemeriksaan tersebut pada setiap push ke `main` dan pull request.
 
 ## Struktur Singkat
 
@@ -139,7 +145,7 @@ app/
 ├── Http/Requests/      # Validasi form
 ├── Http/Middleware/    # Middleware role
 ├── Models/             # User, Pasien, Dokter, JadwalPraktik, Reservasi, Pembayaran
-├── Notifications/      # Notifikasi email reservasi & pembayaran
+├── Notifications/      # Notifikasi email reservasi, pembayaran, & konsultasi
 ├── Policies/           # Otorisasi reservasi & pembayaran
 └── Services/           # ReservationService, PaymentProofService, NotificationService
 

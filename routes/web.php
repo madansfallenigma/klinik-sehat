@@ -3,6 +3,7 @@
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Admin\DoctorController as AdminDoctorController;
 use App\Http\Controllers\Admin\PaymentController as AdminPaymentController;
+use App\Http\Controllers\Admin\ReportController;
 use App\Http\Controllers\Admin\ReservationController as AdminReservationController;
 use App\Http\Controllers\Admin\ScheduleController as AdminScheduleController;
 use App\Http\Controllers\Auth\LoginController;
@@ -68,6 +69,15 @@ Route::middleware(['auth', 'role:pasien'])
         Route::get('/reservasi/{reservasi}', [PatientReservationController::class, 'show'])
             ->whereNumber('reservasi')
             ->name('reservasi.show');
+        Route::patch('/reservasi/{reservasi}/batalkan', [PatientReservationController::class, 'cancel'])
+            ->whereNumber('reservasi')
+            ->name('reservasi.cancel');
+        Route::get('/reservasi/{reservasi}/reschedule', [PatientReservationController::class, 'rescheduleForm'])
+            ->whereNumber('reservasi')
+            ->name('reservasi.reschedule');
+        Route::patch('/reservasi/{reservasi}/reschedule', [PatientReservationController::class, 'reschedule'])
+            ->whereNumber('reservasi')
+            ->name('reservasi.reschedule.update');
 
         Route::get('/pembayaran', [PatientPaymentController::class, 'index'])->name('pembayaran.index');
         Route::get('/reservasi/{reservasi}/pembayaran', [PatientPaymentController::class, 'show'])
@@ -117,6 +127,9 @@ Route::middleware(['auth', 'role:admin'])
         Route::patch('/pembayaran/{pembayaran}/tolak', [AdminPaymentController::class, 'reject'])
             ->whereNumber('pembayaran')
             ->name('pembayaran.reject');
+
+        Route::get('/laporan', [ReportController::class, 'index'])->name('laporan.index');
+        Route::get('/laporan/export', [ReportController::class, 'export'])->name('laporan.export');
     });
 
 Route::middleware(['auth', 'role:dokter'])
@@ -128,4 +141,7 @@ Route::middleware(['auth', 'role:dokter'])
         Route::get('/jadwal-konsultasi/{reservasi}', [DoctorConsultationController::class, 'show'])
             ->whereNumber('reservasi')
             ->name('konsultasi.show');
+        Route::patch('/jadwal-konsultasi/{reservasi}/selesai', [DoctorConsultationController::class, 'complete'])
+            ->whereNumber('reservasi')
+            ->name('konsultasi.complete');
     });

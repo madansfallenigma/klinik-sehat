@@ -26,16 +26,25 @@ class Pasien extends Model
         ];
     }
 
+    /**
+     * @return BelongsTo<User, $this>
+     */
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class, 'id_pengguna');
     }
 
+    /**
+     * @return HasMany<Reservasi, $this>
+     */
     public function reservasi(): HasMany
     {
         return $this->hasMany(Reservasi::class, 'id_pasien', 'id_pasien');
     }
 
+    /**
+     * @return HasMany<Pembayaran, $this>
+     */
     public function pembayaran(): HasMany
     {
         return $this->hasMany(Pembayaran::class, 'id_pasien', 'id_pasien');

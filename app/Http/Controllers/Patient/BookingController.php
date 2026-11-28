@@ -23,7 +23,7 @@ class BookingController extends Controller
     {
         $pasien = $request->user()->pasien()->first();
 
-        abort_unless($pasien, 403, 'Profil pasien tidak ditemukan.');
+        abort_unless($pasien !== null, 403, 'Profil pasien tidak ditemukan.');
         abort_unless($dokter->status_dokter === Dokter::STATUS_AKTIF, 404);
 
         $jadwal = $dokter->jadwalPraktik()
@@ -45,7 +45,7 @@ class BookingController extends Controller
     {
         $pasien = $request->user()->pasien()->first();
 
-        abort_unless($pasien, 403, 'Profil pasien tidak ditemukan.');
+        abort_unless($pasien !== null, 403, 'Profil pasien tidak ditemukan.');
 
         $jadwal = JadwalPraktik::query()->with('dokter')->findOrFail($request->integer('id_jadwal'));
 
@@ -71,7 +71,7 @@ class BookingController extends Controller
     ): RedirectResponse {
         $pasien = $request->user()->pasien()->first();
 
-        abort_unless($pasien, 403, 'Profil pasien tidak ditemukan.');
+        abort_unless($pasien !== null, 403, 'Profil pasien tidak ditemukan.');
 
         $jadwal = JadwalPraktik::query()->with('dokter')->findOrFail($request->integer('id_jadwal'));
 

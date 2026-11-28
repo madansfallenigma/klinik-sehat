@@ -51,16 +51,25 @@ class Pembayaran extends Model
         ];
     }
 
+    /**
+     * @return BelongsTo<Reservasi, $this>
+     */
     public function reservasi(): BelongsTo
     {
         return $this->belongsTo(Reservasi::class, 'id_reservasi', 'id_reservasi');
     }
 
+    /**
+     * @return BelongsTo<Pasien, $this>
+     */
     public function pasien(): BelongsTo
     {
         return $this->belongsTo(Pasien::class, 'id_pasien', 'id_pasien');
     }
 
+    /**
+     * @return BelongsTo<User, $this>
+     */
     public function verifier(): BelongsTo
     {
         return $this->belongsTo(User::class, 'verified_by');

@@ -17,7 +17,7 @@ use RuntimeException;
 
 class ReservationService
 {
-    public function ensureAvailable(Pasien $pasien, JadwalPraktik $jadwal): void
+    public function ensureAvailable(Pasien $pasien, JadwalPraktik $jadwal, ?int $kecualiReservasiId = null): void
     {
         $jadwal->loadMissing('dokter');
 
@@ -33,19 +33,26 @@ class ReservationService
             $this->fail('Jadwal praktik ini sudah lewat. Silakan pilih jadwal lain.');
         }
 
-        $terisi = $jadwal->reservasiBerhasil()->count();
+        $terisiQuery = $jadwal->reservasiBerhasil();
 
-        if ($terisi >= $jadwal->kuota_antrean) {
+        if ($kecualiReservasiId) {
+            $terisiQuery->where('id_reservasi', '!=', $kecualiReservasiId);
+        }
+
+        if ($terisiQuery->count() >= $jadwal->kuota_antrean) {
             $this->fail('Kuota jadwal ini sudah penuh. Silakan pilih jadwal lain.');
         }
 
-        $sudahAda = Reservasi::query()
+        $sudahAdaQuery = Reservasi::query()
             ->where('id_pasien', $pasien->id_pasien)
             ->where('id_jadwal', $jadwal->id_jadwal)
-            ->where('status_reservasi', Reservasi::STATUS_BERHASIL)
-            ->exists();
+            ->where('status_reservasi', Reservasi::STATUS_BERHASIL);
 
-        if ($sudahAda) {
+        if ($kecualiReservasiId) {
+            $sudahAdaQuery->where('id_reservasi', '!=', $kecualiReservasiId);
+        }
+
+        if ($sudahAdaQuery->exists()) {
             $this->fail('Anda sudah memiliki reservasi aktif pada jadwal ini.');
         }
     }
@@ -80,6 +87,7 @@ class ReservationService
                         'no_antrean' => $noAntrean,
                         'status_reservasi' => Reservasi::STATUS_BERHASIL,
                         'status_verifikasi' => Reservasi::VERIFIKASI_BELUM,
+                        'status_konsultasi' => Reservasi::KONSULTASI_MENUNGGU,
                     ]);
                 });
             } catch (QueryException $exception) {
@@ -92,6 +100,72 @@ class ReservationService
         }
 
         throw new RuntimeException('Reservasi gagal dibuat karena bentrok nomor. Silakan coba lagi.');
+    }
+
+    public function cancelByPatient(Reservasi $reservasi): Reservasi
+    {
+        return DB::transaction(function () use ($reservasi): Reservasi {
+            $terkunci = Reservasi::query()->lockForUpdate()->findOrFail($reservasi->id_reservasi);
+
+            $this->ensurePatientCanModify($terkunci);
+
+            $terkunci->update(['status_reservasi' => Reservasi::STATUS_DIBATALKAN]);
+
+            return $terkunci;
+        });
+    }
+
+    public function reschedule(Reservasi $reservasi, JadwalPraktik $jadwalBaru): Reservasi
+    {
+        for ($percobaan = 1; $percobaan <= 5; $percobaan++) {
+            try {
+                return DB::transaction(function () use ($reservasi, $jadwalBaru): Reservasi {
+                    $terkunci = Reservasi::query()->lockForUpdate()->findOrFail($reservasi->id_reservasi);
+
+                    $this->ensurePatientCanModify($terkunci);
+
+                    if ($terkunci->pembayaran && $terkunci->pembayaran->status_pembayaran !== Pembayaran::STATUS_PENDING) {
+                        $this->fail('Jadwal hanya dapat diubah sebelum bukti pembayaran diunggah. Hubungi admin klinik.');
+                    }
+
+                    $jadwal = JadwalPraktik::query()
+                        ->with('dokter')
+                        ->lockForUpdate()
+                        ->findOrFail($jadwalBaru->id_jadwal);
+
+                    if ($jadwal->id_dokter !== $terkunci->id_dokter) {
+                        $this->fail('Jadwal baru harus pada dokter yang sama.');
+                    }
+
+                    if ($jadwal->id_jadwal === $terkunci->id_jadwal) {
+                        $this->fail('Pilih jadwal yang berbeda dari jadwal saat ini.');
+                    }
+
+                    $this->ensureAvailable($terkunci->pasien, $jadwal, $terkunci->id_reservasi);
+
+                    $noAntrean = $this->nextQueueNumber(
+                        $jadwal->id_dokter,
+                        $jadwal->tanggal_praktik->toDateString()
+                    );
+
+                    $terkunci->update([
+                        'id_jadwal' => $jadwal->id_jadwal,
+                        'tanggal_konsultasi' => $jadwal->tanggal_praktik->toDateString(),
+                        'no_antrean' => $noAntrean,
+                    ]);
+
+                    return $terkunci;
+                });
+            } catch (QueryException $exception) {
+                if (! $this->isUniqueViolation($exception) || $percobaan === 5) {
+                    throw $exception;
+                }
+
+                usleep(50_000 * $percobaan);
+            }
+        }
+
+        throw new RuntimeException('Jadwal gagal diubah karena bentrok nomor antrean. Silakan coba lagi.');
     }
 
     public function nextReservationNumber(Carbon $waktu): string
@@ -234,10 +308,27 @@ class ReservationService
             && ($driverCode === 1062 || $driverCode === 19 || str_contains(strtolower($exception->getMessage()), 'unique'));
     }
 
-    private function fail(string $message): never
+    private function ensurePatientCanModify(Reservasi $reservasi): void
+    {
+        if ($reservasi->status_reservasi !== Reservasi::STATUS_BERHASIL) {
+            $this->fail('Reservasi ini sudah dibatalkan dan tidak dapat diubah.', 'reservasi');
+        }
+
+        $reservasi->loadMissing(['jadwal', 'pembayaran']);
+
+        if ($reservasi->jadwal?->is_lewat) {
+            $this->fail('Jadwal konsultasi sudah lewat sehingga reservasi tidak dapat diubah.', 'reservasi');
+        }
+
+        if ($reservasi->pembayaran?->status_pembayaran === Pembayaran::STATUS_TERVERIFIKASI) {
+            $this->fail('Reservasi dengan pembayaran terverifikasi tidak dapat diubah sendiri. Hubungi admin klinik.', 'reservasi');
+        }
+    }
+
+    private function fail(string $message, string $field = 'id_jadwal'): never
     {
         throw ValidationException::withMessages([
-            'id_jadwal' => $message,
+            $field => $message,
         ]);
     }
 }

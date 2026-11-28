@@ -14,7 +14,7 @@ class ProfileController extends Controller
     {
         $user = $request->user()->load('pasien');
 
-        abort_unless($user->pasien, 403, 'Profil pasien tidak ditemukan.');
+        abort_unless($user->pasien !== null, 403, 'Profil pasien tidak ditemukan.');
 
         return view('pasien.profil.edit', compact('user'));
     }

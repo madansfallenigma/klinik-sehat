@@ -11,6 +11,13 @@
         </div>
         <div class="panel-page-actions">
             <a href="{{ route('dokter.konsultasi.index') }}" class="panel-btn panel-btn-light"><i class="bi bi-arrow-left"></i> Kembali</a>
+            @if ($reservasi->status_reservasi === \App\Models\Reservasi::STATUS_BERHASIL && $reservasi->status_verifikasi === \App\Models\Reservasi::VERIFIKASI_SUDAH && ! $reservasi->is_konsultasi_selesai && ! $reservasi->tanggal_konsultasi?->isFuture())
+                <form method="POST" action="{{ route('dokter.konsultasi.complete', $reservasi) }}" onsubmit="return confirm('Tandai konsultasi ini sebagai selesai?');">
+                    @csrf
+                    @method('PATCH')
+                    <button type="submit" class="panel-btn panel-btn-primary"><i class="bi bi-check2-circle"></i> Tandai Selesai</button>
+                </form>
+            @endif
             <button type="button" class="panel-btn panel-btn-outline" onclick="window.print()"><i class="bi bi-printer"></i> Cetak</button>
         </div>
     </div>
@@ -18,6 +25,12 @@
     @if ($reservasi->status_reservasi === \App\Models\Reservasi::STATUS_DIBATALKAN)
         <div class="alert alert-danger">
             <i class="bi bi-x-circle me-1"></i> Reservasi ini telah dibatalkan oleh admin.
+        </div>
+    @endif
+
+    @if ($reservasi->is_konsultasi_selesai)
+        <div class="alert alert-success">
+            <i class="bi bi-check2-circle me-1"></i> Konsultasi ini telah ditandai selesai.
         </div>
     @endif
 
@@ -82,6 +95,10 @@
                     <div class="panel-detail-item">
                         <small>Verifikasi</small>
                         <strong><span class="badge text-bg-{{ $reservasi->verifikasi_badge }}">{{ $reservasi->status_verifikasi }}</span></strong>
+                    </div>
+                    <div class="panel-detail-item">
+                        <small>Konsultasi</small>
+                        <strong><span class="badge text-bg-{{ $reservasi->status_konsultasi_badge }}">{{ $reservasi->status_konsultasi }}</span></strong>
                     </div>
                     <div class="panel-detail-item">
                         <small>Dibuat pada</small>

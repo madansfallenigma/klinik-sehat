@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Dokter;
+use App\Models\JadwalPraktik;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
@@ -15,9 +16,11 @@ class DoctorCatalogController extends Controller
         $filterSpesialisasi = (string) $request->query('spesialisasi', '');
 
         $dokter = Dokter::query()
-            ->aktif()
+            ->where('status_dokter', Dokter::STATUS_AKTIF)
             ->withCount([
-                'jadwalPraktik as jadwal_tersedia_count' => fn (Builder $query) => $query->aktif()->akanDatang(),
+                'jadwalPraktik as jadwal_tersedia_count' => fn (Builder $query) => $query
+                    ->where('status', JadwalPraktik::STATUS_AKTIF)
+                    ->whereDate('tanggal_praktik', '>=', today()),
             ])
             ->when($pencarian !== '', function (Builder $query) use ($pencarian): void {
                 $query->where(function (Builder $query) use ($pencarian): void {
@@ -31,7 +34,7 @@ class DoctorCatalogController extends Controller
             ->withQueryString();
 
         $daftarSpesialisasi = Dokter::query()
-            ->aktif()
+            ->where('status_dokter', Dokter::STATUS_AKTIF)
             ->select('spesialisasi')
             ->distinct()
             ->orderBy('spesialisasi')
@@ -47,8 +50,8 @@ class DoctorCatalogController extends Controller
         $dokter->load('user');
 
         $jadwal = $dokter->jadwalPraktik()
-            ->aktif()
-            ->akanDatang()
+            ->where('status', JadwalPraktik::STATUS_AKTIF)
+            ->whereDate('tanggal_praktik', '>=', today())
             ->withCount('reservasiBerhasil')
             ->orderBy('tanggal_praktik')
             ->orderBy('jam_mulai')
