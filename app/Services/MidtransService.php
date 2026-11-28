@@ -39,11 +39,15 @@ class MidtransService
 
         $pembayaran->loadMissing(['reservasi.pasien.user', 'reservasi.dokter']);
 
+        if ($pembayaran->status_pembayaran === PaymentStatus::Terverifikasi) {
+            throw new RuntimeException('Pembayaran sudah terverifikasi.');
+        }
+
         if ($pembayaran->snap_token && $pembayaran->status_pembayaran === PaymentStatus::Pending) {
             return $pembayaran->snap_token;
         }
 
-        $orderId = $pembayaran->gateway_order_id ?: $this->generateOrderId($pembayaran);
+        $orderId = $this->generateOrderId($pembayaran);
 
         try {
             $snapToken = Snap::getSnapToken($this->snapParams($pembayaran, $orderId));
@@ -61,6 +65,8 @@ class MidtransService
             'gateway_order_id' => $orderId,
             'snap_token' => $snapToken,
             'metode_pembayaran' => PaymentMethod::Midtrans,
+            'status_pembayaran' => PaymentStatus::Pending,
+            'alasan_penolakan' => null,
         ]);
 
         return $snapToken;
