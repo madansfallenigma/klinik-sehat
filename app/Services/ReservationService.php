@@ -1,0 +1,186 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\Dokter;
+use App\Models\JadwalPraktik;
+use App\Models\Pasien;
+use App\Models\Reservasi;
+use Carbon\Carbon;
+use Illuminate\Database\QueryException;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+use RuntimeException;
+
+class ReservationService
+{
+    public function ensureAvailable(Pasien $pasien, JadwalPraktik $jadwal): void
+    {
+        $jadwal->loadMissing('dokter');
+
+        if (! $jadwal->dokter || $jadwal->dokter->status_dokter !== Dokter::STATUS_AKTIF) {
+            $this->fail('Dokter ini sedang tidak aktif dan tidak dapat menerima reservasi.');
+        }
+
+        if ($jadwal->status !== JadwalPraktik::STATUS_AKTIF) {
+            $this->fail('Jadwal praktik ini sedang tidak aktif.');
+        }
+
+        if ($jadwal->is_lewat) {
+            $this->fail('Jadwal praktik ini sudah lewat. Silakan pilih jadwal lain.');
+        }
+
+        $terisi = $jadwal->reservasiBerhasil()->count();
+
+        if ($terisi >= $jadwal->kuota_antrean) {
+            $this->fail('Kuota jadwal ini sudah penuh. Silakan pilih jadwal lain.');
+        }
+
+        $sudahAda = Reservasi::query()
+            ->where('id_pasien', $pasien->id_pasien)
+            ->where('id_jadwal', $jadwal->id_jadwal)
+            ->where('status_reservasi', Reservasi::STATUS_BERHASIL)
+            ->exists();
+
+        if ($sudahAda) {
+            $this->fail('Anda sudah memiliki reservasi aktif pada jadwal ini.');
+        }
+    }
+
+    public function create(Pasien $pasien, JadwalPraktik $jadwal, string $keluhan): Reservasi
+    {
+        for ($percobaan = 1; $percobaan <= 5; $percobaan++) {
+            try {
+                return DB::transaction(function () use ($pasien, $jadwal, $keluhan): Reservasi {
+                    $jadwal = JadwalPraktik::query()
+                        ->with('dokter')
+                        ->lockForUpdate()
+                        ->findOrFail($jadwal->id_jadwal);
+
+                    $this->ensureAvailable($pasien, $jadwal);
+
+                    $sekarang = now();
+                    $noReservasi = $this->nextReservationNumber($sekarang);
+                    $noAntrean = $this->nextQueueNumber(
+                        $jadwal->id_dokter,
+                        $jadwal->tanggal_praktik->toDateString()
+                    );
+
+                    return Reservasi::create([
+                        'no_reservasi' => $noReservasi,
+                        'id_pasien' => $pasien->id_pasien,
+                        'id_dokter' => $jadwal->id_dokter,
+                        'id_jadwal' => $jadwal->id_jadwal,
+                        'tanggal_reservasi' => $sekarang,
+                        'tanggal_konsultasi' => $jadwal->tanggal_praktik->toDateString(),
+                        'keluhan' => trim($keluhan),
+                        'no_antrean' => $noAntrean,
+                        'status_reservasi' => Reservasi::STATUS_BERHASIL,
+                        'status_verifikasi' => Reservasi::VERIFIKASI_BELUM,
+                    ]);
+                });
+            } catch (QueryException $exception) {
+                if (! $this->isUniqueViolation($exception) || $percobaan === 5) {
+                    throw $exception;
+                }
+
+                usleep(50_000 * $percobaan);
+            }
+        }
+
+        throw new RuntimeException('Reservasi gagal dibuat karena bentrok nomor. Silakan coba lagi.');
+    }
+
+    public function nextReservationNumber(Carbon $waktu): string
+    {
+        $prefix = 'RSV-'.$waktu->format('Ymd').'-';
+
+        $terakhir = Reservasi::query()
+            ->where('no_reservasi', 'like', $prefix.'%')
+            ->orderByDesc('no_reservasi')
+            ->lockForUpdate()
+            ->value('no_reservasi');
+
+        $urutan = $terakhir ? ((int) substr((string) $terakhir, -4)) + 1 : 1;
+
+        return $prefix.str_pad((string) $urutan, 4, '0', STR_PAD_LEFT);
+    }
+
+    public function nextQueueNumber(int $idDokter, string $tanggalKonsultasi): int
+    {
+        $terakhir = Reservasi::query()
+            ->where('id_dokter', $idDokter)
+            ->whereDate('tanggal_konsultasi', $tanggalKonsultasi)
+            ->lockForUpdate()
+            ->max('no_antrean');
+
+        return ((int) $terakhir) + 1;
+    }
+
+    public function issueNumbersIfMissing(Reservasi $reservasi): void
+    {
+        if ($reservasi->no_reservasi && $reservasi->no_antrean) {
+            return;
+        }
+
+        for ($percobaan = 1; $percobaan <= 5; $percobaan++) {
+            try {
+                DB::transaction(function () use ($reservasi): void {
+                    $terkunci = Reservasi::query()
+                        ->lockForUpdate()
+                        ->findOrFail($reservasi->id_reservasi);
+
+                    if ($terkunci->no_reservasi && $terkunci->no_antrean) {
+                        return;
+                    }
+
+                    $pembaruan = [];
+
+                    if (! $terkunci->no_reservasi) {
+                        $pembaruan['no_reservasi'] = $this->nextReservationNumber(now());
+                    }
+
+                    if (! $terkunci->no_antrean) {
+                        $tanggalKonsultasi = $terkunci->tanggal_konsultasi?->toDateString();
+
+                        if (! $tanggalKonsultasi) {
+                            throw new RuntimeException('Tanggal konsultasi tidak ditemukan, nomor antrean tidak dapat diterbitkan.');
+                        }
+
+                        $pembaruan['no_antrean'] = $this->nextQueueNumber((int) $terkunci->id_dokter, $tanggalKonsultasi);
+                    }
+
+                    $terkunci->update($pembaruan);
+                });
+
+                $reservasi->refresh();
+
+                return;
+            } catch (QueryException $exception) {
+                if (! $this->isUniqueViolation($exception) || $percobaan === 5) {
+                    throw $exception;
+                }
+
+                usleep(50_000 * $percobaan);
+            }
+        }
+
+        throw new RuntimeException('Nomor reservasi atau antrean gagal diterbitkan karena bentrok data.');
+    }
+
+    public function isUniqueViolation(QueryException $exception): bool
+    {
+        $sqlState = $exception->errorInfo[0] ?? (string) $exception->getCode();
+        $driverCode = $exception->errorInfo[1] ?? null;
+
+        return $sqlState === '23000'
+            && ($driverCode === 1062 || $driverCode === 19 || str_contains(strtolower($exception->getMessage()), 'unique'));
+    }
+
+    private function fail(string $message): never
+    {
+        throw ValidationException::withMessages([
+            'id_jadwal' => $message,
+        ]);
+    }
+}
