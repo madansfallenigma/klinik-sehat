@@ -1,58 +1,129 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Klinik Sehat
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Aplikasi web reservasi dan pembayaran layanan klinik. Pasien dapat melihat katalog dokter, memesan jadwal praktik, membayar, dan memantau status reservasi. Admin mengelola dokter, jadwal, reservasi, serta memverifikasi pembayaran. Dokter melihat daftar pasien yang sudah terverifikasi pada jadwal konsultasinya.
 
-## About Laravel
+## Fitur
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+### Publik
+- Beranda klinik dan katalog dokter (filter spesialisasi, detail dokter, jadwal praktik).
+- Registrasi akun pasien dan login dengan pembatasan percobaan login (rate limit).
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+### Pasien
+- Dashboard ringkasan reservasi dan jadwal berikutnya.
+- Booking dokter: pilih jadwal, isi keluhan, lihat ringkasan, lalu simpan reservasi.
+- Tiket reservasi dengan nomor reservasi dan nomor antrean.
+- Riwayat reservasi beserta status verifikasi.
+- Pembayaran via QRIS atau transfer bank, upload bukti pembayaran, dan unggah ulang jika ditolak.
+- Edit profil dan ganti password.
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+### Admin
+- Dashboard statistik harian (dokter aktif, pasien, jadwal, reservasi, pembayaran).
+- CRUD data dokter beserta akun login dan foto.
+- CRUD jadwal praktik dengan validasi bentrok jadwal dan batas kuota.
+- Data reservasi: pencarian, filter, detail, verifikasi, dan pembatalan.
+- Data pembayaran: filter status/metode, lihat bukti, verifikasi, atau tolak dengan alasan.
 
-## Learning Laravel
+### Dokter
+- Dashboard pasien hari ini, jadwal mendatang, dan ringkasan.
+- Daftar jadwal konsultasi (hanya reservasi dengan pembayaran terverifikasi) dan detail pasien.
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+## Teknologi
 
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+- PHP 8.3 + Laravel 13
+- Blade + Bootstrap 5 (aset prebuilt di `public/vendor`, tanpa build step)
+- SQLite (default) atau MySQL/PostgreSQL
+- PHPUnit untuk pengujian
 
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
+## Kebutuhan
 
-## Agentic Development
+- PHP 8.3+
+- Composer
+- SQLite (default) atau server database lain
 
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+Node.js tidak diperlukan untuk menjalankan aplikasi karena aset frontend sudah tersedia di `public/`.
+
+## Instalasi
 
 ```bash
-composer require laravel/boost --dev
+composer install
+cp .env.example .env          # Windows: copy .env.example .env
+php artisan key:generate
 
-php artisan boost:install
+# Pastikan file SQLite tersedia
+php -r "file_exists('database/database.sqlite') || touch('database/database.sqlite');"
+
+php artisan migrate --seed
+php artisan storage:link       # agar foto dokter dapat ditampilkan
+php artisan serve
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+Atau gunakan script bawaan:
 
-## Contributing
+```bash
+composer setup
+php artisan db:seed
+php artisan storage:link
+```
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+Aplikasi berjalan di `http://localhost:8000`.
 
-## Code of Conduct
+## Akun Demo
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+Data demo dibuat oleh `DatabaseSeeder`:
 
-## Security Vulnerabilities
+| Peran  | Email                        | Password |
+|--------|------------------------------|----------|
+| Admin  | `admin@kliniksehat.test`     | `password` |
+| Pasien | `pasien@kliniksehat.test`    | `password` |
+| Dokter | `dr.andi@kliniksehat.test`   | `password` |
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+Akun demo lain: `siti@`, `rina@`, `ahmad@`, `maya@`, `dr.sari@`, `dr.budi@`, `drg.dewi@` (domain `kliniksehat.test`).
 
-## License
+## Konfigurasi Pembayaran
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+Data QRIS dan rekening bank diatur melalui `.env`:
+
+```env
+PAYMENT_QRIS_IMAGE=
+PAYMENT_QRIS_MERCHANT_NAME="Klinik Sehat"
+PAYMENT_BANK_NAME=
+PAYMENT_BANK_ACCOUNT_NUMBER=
+PAYMENT_BANK_ACCOUNT_NAME=
+```
+
+Jika `PAYMENT_QRIS_IMAGE` kosong, aplikasi memakai gambar placeholder di `public/assets/img/qris-placeholder.svg`. Pembayaran masih bersifat manual: pasien mengunggah bukti, lalu admin memverifikasi.
+
+## Pengujian
+
+```bash
+php artisan test
+```
+
+Test menggunakan SQLite in-memory (lihat `phpunit.xml`), sehingga tidak mengubah database lokal.
+
+## Struktur Singkat
+
+```
+app/
+├── Http/Controllers/   # Admin, Dokter, Pasien, Auth, publik
+├── Http/Requests/      # Validasi form
+├── Http/Middleware/    # Middleware role
+├── Models/             # User, Pasien, Dokter, JadwalPraktik, Reservasi, Pembayaran
+├── Policies/           # Otorisasi reservasi & pembayaran
+└── Services/           # ReservationService, PaymentProofService
+
+database/
+├── migrations/
+├── factories/
+└── seeders/
+
+resources/views/
+├── admin/  dokter/  pasien/  public/  auth/
+├── layouts/  partials/
+```
+
+## Catatan
+
+- Zona waktu default `Asia/Jakarta` dan locale `id` sudah diatur di `.env.example`.
+- `public/storage` tidak ikut ke repository; jalankan `php artisan storage:link` setelah clone agar foto dokter tampil.
+- File `database/database.sqlite` diabaikan Git, jadi jalankan migrasi dan seeder pada environment baru.
