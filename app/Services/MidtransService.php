@@ -90,7 +90,12 @@ class MidtransService
         $expectedSignature = hash('sha512', $orderId.$statusCode.$grossAmount.$serverKey);
 
         if ($serverKey === '' || ! hash_equals($expectedSignature, $signatureKey)) {
-            throw new RuntimeException('Signature Midtrans tidak valid.');
+            $grossFormatted = number_format((float) $grossAmount, 2, '.', '');
+            $expectedFormatted = hash('sha512', $orderId.$statusCode.$grossFormatted.$serverKey);
+            if ($serverKey === '' || ! hash_equals($expectedFormatted, $signatureKey)) {
+                throw new RuntimeException('Signature Midtrans tidak valid.');
+            }
+            $grossAmount = $grossFormatted;
         }
 
         $pembayaran = Pembayaran::query()->where('gateway_order_id', $orderId)->first();
