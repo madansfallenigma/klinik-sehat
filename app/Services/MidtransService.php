@@ -6,6 +6,7 @@ use App\Enums\PaymentMethod;
 use App\Enums\PaymentStatus;
 use App\Models\Pembayaran;
 use App\Models\Reservasi;
+use App\Notifications\PaymentVerified;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Midtrans\Config;
@@ -14,6 +15,11 @@ use RuntimeException;
 
 class MidtransService
 {
+    public function __construct(
+        private NotificationService $notificationService,
+        private AuditService $auditService,
+    ) {}
+
     public function enabled(): bool
     {
         return (bool) config('payment.midtrans.enabled')
@@ -134,12 +140,38 @@ class MidtransService
         }
 
         $status = $this->mapStatus($transactionStatus, $fraudStatus);
+        $expectedAmount = (int) round((float) $pembayaran->nominal);
+        $paidAmount = (int) round((float) $grossAmount);
+        $amountMismatch = $status === PaymentStatus::Terverifikasi && $paidAmount !== $expectedAmount;
 
-        DB::transaction(function () use ($pembayaran, $status, $transactionId, $paymentType, $payload): void {
+        if ($amountMismatch) {
+            $status = PaymentStatus::MenungguVerifikasi;
+        }
+
+        $oldStatus = DB::transaction(function () use (
+            $pembayaran,
+            $status,
+            $transactionId,
+            $paymentType,
+            $payload,
+            $amountMismatch,
+            $expectedAmount,
+            $paidAmount,
+        ): ?string {
             $terkunci = Pembayaran::query()->lockForUpdate()->findOrFail($pembayaran->id_pembayaran);
 
             if ($terkunci->status_pembayaran === PaymentStatus::Terverifikasi && $status !== PaymentStatus::Terverifikasi) {
-                return;
+                return null;
+            }
+
+            $gatewayPayload = $payload;
+
+            if ($amountMismatch) {
+                $gatewayPayload = array_merge($payload, [
+                    'verification_error' => 'Nominal pembayaran tidak sesuai.',
+                    'expected_amount' => $expectedAmount,
+                    'paid_amount' => $paidAmount,
+                ]);
             }
 
             $updates = [
@@ -147,13 +179,13 @@ class MidtransService
                 'metode_pembayaran' => PaymentMethod::Midtrans,
                 'gateway_transaction_id' => $transactionId ?: $terkunci->gateway_transaction_id,
                 'gateway_payment_type' => $paymentType ?: $terkunci->gateway_payment_type,
-                'gateway_payload' => $payload,
+                'gateway_payload' => $gatewayPayload,
                 'status_pembayaran' => $status,
             ];
 
             if ($status === PaymentStatus::Terverifikasi) {
                 $updates['waktu_pembayaran'] = $terkunci->waktu_pembayaran ?? now();
-                $updates['waktu_verifikasi'] = now();
+                $updates['waktu_verifikasi'] = $terkunci->waktu_verifikasi ?? now();
                 $updates['alasan_penolakan'] = null;
             }
 
@@ -161,18 +193,62 @@ class MidtransService
                 $updates['waktu_pembayaran'] = $terkunci->waktu_pembayaran ?? now();
             }
 
+            $statusSebelumnya = $terkunci->status_pembayaran;
             $terkunci->update($updates);
 
-            if ($status === PaymentStatus::Terverifikasi) {
-                $reservasi = $terkunci->reservasi()->lockForUpdate()->first();
-                if ($reservasi && $reservasi->status_reservasi !== Reservasi::STATUS_DIBATALKAN) {
-                    $reservasi->update(['status_verifikasi' => Reservasi::VERIFIKASI_SUDAH]);
-                    app(ReservationService::class)->issueNumbersIfMissing($reservasi);
-                }
+            if ($status !== PaymentStatus::Terverifikasi) {
+                return null;
             }
+
+            $reservasi = $terkunci->reservasi()->lockForUpdate()->first();
+
+            if ($reservasi && $reservasi->status_reservasi !== Reservasi::STATUS_DIBATALKAN) {
+                $reservasi->update(['status_verifikasi' => Reservasi::VERIFIKASI_SUDAH]);
+                app(ReservationService::class)->issueNumbersIfMissing($reservasi);
+            }
+
+            return $statusSebelumnya === PaymentStatus::Terverifikasi ? null : $statusSebelumnya->value;
         });
 
-        return ['status' => 'ok', 'pembayaran' => $pembayaran->fresh()];
+        $pembayaran = $pembayaran->fresh() ?? $pembayaran;
+
+        if ($amountMismatch) {
+            $this->auditService->log(
+                'payment.gateway_amount_mismatch',
+                'Nominal pembayaran Midtrans '.$orderId.' tidak sesuai.',
+                $pembayaran,
+                null,
+                [
+                    'gateway' => 'midtrans',
+                    'order_id' => $orderId,
+                    'expected_amount' => $expectedAmount,
+                    'paid_amount' => $paidAmount,
+                ],
+            );
+        }
+
+        if ($oldStatus !== null) {
+            $pembayaran->loadMissing('reservasi.pasien.user');
+
+            $this->notificationService->send(
+                $pembayaran->reservasi?->pasien?->user,
+                new PaymentVerified($pembayaran)
+            );
+
+            $this->auditService->log(
+                'payment.gateway_verified',
+                'Pembayaran Midtrans '.$orderId.' terverifikasi otomatis.',
+                $pembayaran,
+                ['status_pembayaran' => $oldStatus],
+                [
+                    'status_pembayaran' => PaymentStatus::Terverifikasi->value,
+                    'gateway' => 'midtrans',
+                    'order_id' => $orderId,
+                ],
+            );
+        }
+
+        return ['status' => 'ok', 'pembayaran' => $pembayaran];
     }
 
     private function mapStatus(string $transactionStatus, string $fraudStatus): PaymentStatus

@@ -85,9 +85,16 @@ class PaymentController extends Controller
                 return 'dibatalkan';
             }
 
+            $gatewayPayload = $terkunci->gateway_payload;
+
+            if (is_array($gatewayPayload)) {
+                unset($gatewayPayload['verification_error'], $gatewayPayload['expected_amount'], $gatewayPayload['paid_amount']);
+            }
+
             $terkunci->update([
                 'status_pembayaran' => Pembayaran::STATUS_TERVERIFIKASI,
                 'alasan_penolakan' => null,
+                'gateway_payload' => $gatewayPayload,
                 'waktu_verifikasi' => now(),
                 'verified_by' => auth()->id(),
             ]);

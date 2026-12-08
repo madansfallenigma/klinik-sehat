@@ -32,7 +32,7 @@
                     <i class="bi bi-x-octagon mt-1"></i>
                     <div>
                         <strong>Bukti pembayaran ditolak.</strong>
-                        <p class="mb-0 small">Alasan: {{ $pembayaran->alasan_penolakan }}. Silakan unggah ulang bukti pembayaran Anda.</p>
+                        <p class="mb-0 small">Alasan: {{ $pembayaran->alasan_penolakan }}. Silakan buat reservasi baru.</p>
                     </div>
                 </div>
             @elseif ($pembayaran->status_pembayaran === \App\Models\Pembayaran::STATUS_MENUNGGU)

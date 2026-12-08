@@ -31,7 +31,7 @@ class PaymentVerified extends Notification
         return (new MailMessage)
             ->subject('Pembayaran Terverifikasi — '.($reservasi?->no_reservasi ?? '-'))
             ->greeting('Halo '.$nama.',')
-            ->line('Pembayaran Anda telah diverifikasi oleh admin klinik.')
+            ->line('Pembayaran Anda telah berhasil diverifikasi.')
             ->line('Nomor reservasi: '.($reservasi?->no_reservasi ?? '-'))
             ->line('Nominal: '.$this->pembayaran->nominal_format)
             ->line('Dokter: '.($reservasi?->dokter?->nama_dokter ?? '-'))

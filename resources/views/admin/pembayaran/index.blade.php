@@ -33,8 +33,9 @@
             <label for="metode" class="form-label">Metode pembayaran</label>
             <select class="form-select" id="metode" name="metode">
                 <option value="">Semua metode</option>
-                <option value="{{ \App\Models\Pembayaran::METODE_QRIS }}" @selected($metode === \App\Models\Pembayaran::METODE_QRIS)>QRIS</option>
-                <option value="{{ \App\Models\Pembayaran::METODE_TRANSFER }}" @selected($metode === \App\Models\Pembayaran::METODE_TRANSFER)>Transfer Bank</option>
+                @foreach (\App\Enums\PaymentMethod::cases() as $paymentMethod)
+                    <option value="{{ $paymentMethod->value }}" @selected($metode === $paymentMethod->value)>{{ $paymentMethod->label() }}</option>
+                @endforeach
             </select>
         </div>
         <div class="d-flex gap-2">

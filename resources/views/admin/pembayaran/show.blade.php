@@ -3,6 +3,10 @@
 @section('title', 'Detail Pembayaran '.$pembayaran->reservasi?->no_reservasi)
 
 @section('content')
+    @php
+        $gatewayError = data_get($pembayaran->gateway_payload, 'verification_error');
+    @endphp
+
     <div class="panel-page-header">
         <div>
             <div class="panel-breadcrumb"><a href="{{ route('admin.pembayaran.index') }}">Data Pembayaran</a> / {{ $pembayaran->reservasi?->no_reservasi }}</div>
@@ -88,14 +92,44 @@
                     </div>
                     <div class="panel-detail-item">
                         <small>Diverifikasi oleh</small>
-                        <strong>{{ $pembayaran->verifier?->nama ?? '-' }}</strong>
+                        <strong>{{ $pembayaran->verifier?->nama ?? ($pembayaran->isGatewayPayment() ? 'Sistem' : '-') }}</strong>
                     </div>
+                    @if ($pembayaran->isGatewayPayment())
+                        <div class="panel-detail-item">
+                            <small>Gateway</small>
+                            <strong>{{ ucfirst($pembayaran->payment_gateway) }}</strong>
+                        </div>
+                        @if ($pembayaran->gateway_order_id)
+                            <div class="panel-detail-item">
+                                <small>Order ID gateway</small>
+                                <strong><code>{{ $pembayaran->gateway_order_id }}</code></strong>
+                            </div>
+                        @endif
+                        @if ($pembayaran->gateway_transaction_id)
+                            <div class="panel-detail-item">
+                                <small>ID transaksi gateway</small>
+                                <strong><code>{{ $pembayaran->gateway_transaction_id }}</code></strong>
+                            </div>
+                        @endif
+                        @if ($pembayaran->gateway_payment_type)
+                            <div class="panel-detail-item">
+                                <small>Tipe pembayaran</small>
+                                <strong>{{ $pembayaran->gateway_payment_type }}</strong>
+                            </div>
+                        @endif
+                    @endif
                 </div>
             </div>
 
             @if ($pembayaran->status_pembayaran === \App\Models\Pembayaran::STATUS_DITOLAK)
                 <div class="alert alert-danger">
                     <strong>Alasan penolakan:</strong><br>{{ $pembayaran->alasan_penolakan }}
+                </div>
+            @endif
+
+            @if ($gatewayError)
+                <div class="alert alert-warning">
+                    <strong>Perlu ditinjau:</strong><br>{{ $gatewayError }}
                 </div>
             @endif
 

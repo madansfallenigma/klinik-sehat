@@ -66,7 +66,7 @@ class PaymentFlowTest extends TestCase
         ]);
     }
 
-    public function test_payment_page_displays_qris_and_bank_details_with_amount(): void
+    public function test_payment_page_displays_payment_method_options_and_amount(): void
     {
         [$pasien, , , $reservasi] = $this->buatReservasi();
         $pembayaran = $this->pembayaranUntuk($reservasi);
@@ -76,8 +76,6 @@ class PaymentFlowTest extends TestCase
             ->assertOk()
             ->assertSee('QRIS')
             ->assertSee('Transfer Bank')
-            ->assertSee('Bank Contoh')
-            ->assertSee('0000000000')
             ->assertSee('Klinik Sehat')
             ->assertSee('Rp '.number_format((float) $pembayaran->nominal, 0, ',', '.'));
     }
@@ -223,7 +221,7 @@ class PaymentFlowTest extends TestCase
             ->assertSee('Nominal pada bukti tidak sesuai dengan tagihan.');
     }
 
-    public function test_patient_can_reupload_proof_after_rejection(): void
+    public function test_patient_cannot_reupload_proof_after_rejection(): void
     {
         [$pasien, , , $reservasi] = $this->buatReservasi();
         $pembayaran = $this->pembayaranUntuk($reservasi);
@@ -236,15 +234,14 @@ class PaymentFlowTest extends TestCase
         ]);
 
         $this->unggahBukti($pembayaran, $pasien->user, Pembayaran::METODE_QRIS->value)
-            ->assertSessionHasNoErrors();
+            ->assertUnprocessable();
 
         $pembayaran->refresh();
 
-        $this->assertSame(Pembayaran::STATUS_MENUNGGU, $pembayaran->status_pembayaran);
-        $this->assertNull($pembayaran->alasan_penolakan);
-        $this->assertNotSame($pathLama, $pembayaran->bukti_pembayaran);
-        Storage::disk('local')->assertMissing($pathLama);
-        Storage::disk('local')->assertExists($pembayaran->bukti_pembayaran);
+        $this->assertSame(Pembayaran::STATUS_DITOLAK, $pembayaran->status_pembayaran);
+        $this->assertSame('Gambar bukti kurang jelas.', $pembayaran->alasan_penolakan);
+        $this->assertSame($pathLama, $pembayaran->bukti_pembayaran);
+        Storage::disk('local')->assertExists($pathLama);
     }
 
     public function test_reservation_status_changes_only_after_verification(): void

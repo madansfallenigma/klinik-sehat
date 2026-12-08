@@ -15,7 +15,7 @@ Aplikasi web reservasi dan pembayaran layanan klinik. Pasien dapat melihat katal
 - Tiket reservasi dengan nomor reservasi dan nomor antrean.
 - Riwayat reservasi beserta status verifikasi dan status konsultasi.
 - Batalkan reservasi atau ubah jadwal sendiri selama pembayaran belum terverifikasi.
-- Pembayaran via QRIS atau transfer bank, upload bukti pembayaran, dan unggah ulang jika ditolak.
+- Pembayaran otomatis via Midtrans (Snap: QRIS, virtual account, e-wallet), dengan upload bukti QRIS/transfer bank sebagai cadangan.
 - Notifikasi email saat reservasi dibuat, dijadwalkan ulang, pembayaran diverifikasi/ditolak, reservasi dibatalkan, dan konsultasi selesai.
 - Edit profil dan ganti password.
 
@@ -97,6 +97,26 @@ Akun demo lain: `siti@`, `rina@`, `ahmad@`, `maya@`, `dr.sari@`, `dr.budi@`, `dr
 
 ## Konfigurasi Pembayaran
 
+### Midtrans (gateway otomatis)
+
+Pembayaran otomatis memakai Midtrans Snap. Isi kredensial dari dashboard Midtrans:
+
+```env
+MIDTRANS_ENABLED=true
+MIDTRANS_SERVER_KEY=
+MIDTRANS_CLIENT_KEY=
+MIDTRANS_IS_PRODUCTION=false
+```
+
+- Gunakan key **Sandbox** dan `MIDTRANS_IS_PRODUCTION=false` saat pengembangan.
+- Untuk produksi, ganti dengan key produksi dan set `MIDTRANS_IS_PRODUCTION=true`.
+- Daftarkan URL notifikasi di dashboard Midtrans: `https://<domain-publik>/midtrans/webhook`.
+- Saat lokal, gunakan tunnel publik (misalnya ngrok) karena Midtrans tidak dapat mengakses `http://localhost`.
+- Token Snap dibuat dari endpoint `POST /pasien/pembayaran/{pembayaran}/midtrans/token`; status pembayaran diperbarui otomatis oleh webhook `/midtrans/webhook`.
+- Jika nominal notifikasi tidak sesuai dengan tagihan, pembayaran ditandai **Menunggu Verifikasi** agar ditinjau admin.
+
+### Pembayaran manual (cadangan)
+
 Data QRIS dan rekening bank diatur melalui `.env`:
 
 ```env
@@ -108,7 +128,7 @@ PAYMENT_BANK_ACCOUNT_NAME=
 PAYMENT_EXPIRY_HOURS=24
 ```
 
-Jika `PAYMENT_QRIS_IMAGE` kosong, aplikasi memakai gambar placeholder di `public/assets/img/qris-placeholder.svg`. Pembayaran masih bersifat manual: pasien mengunggah bukti, lalu admin memverifikasi.
+Jika `PAYMENT_QRIS_IMAGE` kosong, aplikasi memakai gambar placeholder di `public/assets/img/qris-placeholder.svg`. Pasien tetap dapat membayar manual melalui QRIS/transfer bank, mengunggah bukti, lalu admin memverifikasi.
 
 `PAYMENT_EXPIRY_HOURS` menentukan batas waktu (jam) sebelum reservasi yang belum dibayar dibatalkan otomatis oleh command `reservations:expire-unpaid`. Reservasi dengan bukti pembayaran yang sudah diunggah tidak ikut dibatalkan.
 
